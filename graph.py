@@ -64,7 +64,7 @@ def route_by_type(state: State) -> Route:
 # 아래 세 함수는 임시 노드입니다. 팀원의 노드가 main 에 합쳐지면 지우고 import 로 바꿉니다
 def rag_node(state: State) -> dict:
     """문서 검색 답 대신 정해 둔 문장과 예시 근거를 돌려줍니다."""
-    answer = "(임시 답) 문서에서 찾은 내용으로 답할 자리입니다. [예시 문서 p.12]"
+    answer = "(임시 답) 문서에서 찾은 내용으로 답할 자리입니다. [예시 문서] [쪽 12]"
     return {
         "messages": [AIMessage(answer)],
         "sources": [{"doc": "예시 문서", "page": 12}],

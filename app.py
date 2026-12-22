@@ -58,7 +58,7 @@ def show_result(result: dict) -> None:
     # "15~20시간"처럼 물결표가 두 번 나오면 마크다운이 취소선으로 바꿉니다
     st.markdown(result["answer"].replace("~", r"\~"))
     if result["sources"]:
-        lines = [f"- 근거: {source['doc']} p.{source['page']}" for source in result["sources"]]
+        lines = [f"- 근거: {source['doc']} [쪽 {source['page']}]" for source in result["sources"]]
         st.markdown("\n".join(lines))
     st.caption(f"지난 노드: {' → '.join(result['path']) or '없음'}")
     st.caption(f"호출한 도구: {', '.join(result['tools']) or '없음'}")
