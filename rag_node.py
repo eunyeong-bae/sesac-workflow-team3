@@ -14,6 +14,19 @@ from langchain_upstage import ChatUpstage, UpstageEmbeddings
 from ingest import BOOKS, MODEL, PAGE_COUNT, ROOT, open_store
 from state import State
 
+# 모델이나 검색된 본문이 링크를 만들어 내지 않도록 검토한 기관 주소만 사용한다.
+CONTRACT_GUIDE = ("고용노동부 근로계약 안내", "https://www.moel.go.kr/mainpop2.do")
+WAGE_GUIDE = (
+    "최저임금위원회 2026년 리플렛 PDF",
+    "https://www.minimumwage.go.kr/file/downloadSeq.do?bultnId=4650&fileSeq=7",
+)
+ORIGINALS = {
+    "contract.pdf": [CONTRACT_GUIDE],
+    "weekly.pdf": [CONTRACT_GUIDE, WAGE_GUIDE],
+    "minimum_wage.pdf": [WAGE_GUIDE],
+    "unpaid.pdf": [("노동포털 체불임금 해결 방법", "https://labor.moel.go.kr/minwonSysInfo/wagesolway.do")],
+    "severance.pdf": [("고용노동부 퇴직금 계산 예제", "https://www.moel.go.kr/retirementpayCal.do")],
+}
 PROMPT = ROOT / "prompts" / "rag.md"
 NOTICE = "법률 자문이 아닌 일반 안내입니다. 정확한 판단은 고용노동부 고객상담센터에 문의하세요."
 MISSING = "수집한 문서에서 질문에 답할 근거를 찾지 못했습니다."
@@ -135,9 +148,12 @@ def rag_node(state: State) -> dict:
         body = doc.page_content.partition("?")[2].strip()
         if not body:
             return rag_response(MISSING + " " + NOTICE)
-        answer = " ".join(f"{sentence} [{title}] [쪽 {page}]"
+        display_title = f"팀 편집본 · {title}"
+        answer = " ".join(f"{sentence} [{display_title}] [쪽 {page}]"
                           for sentence in re.split(r"(?<=\.)\s+", body))
-        return rag_response(answer + "\n\n" + NOTICE, [{"doc": title, "page": page}])
+        links = " · ".join(f"[{label}]({url})" for label, url in ORIGINALS[doc.metadata["file"]])
+        answer += f"\n\n쪽 번호는 팀 편집본 기준입니다.\n\n기관 원문 보기 · {links}"
+        return rag_response(answer + "\n\n" + NOTICE, [{"doc": display_title, "page": page}])
     except Exception:
         # 접속 주소나 요청 내용이 포함될 수 있는 예외를 화면에 내보내지 않는다.
         return rag_response(UNAVAILABLE + " " + NOTICE)
