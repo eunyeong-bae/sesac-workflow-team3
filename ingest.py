@@ -1,9 +1,9 @@
-"""팀 편집본의 쪽별 근거를 검증하고 Supabase에 적재한다."""
+"""법제처 원본 PDF의 쪽별 근거를 검증하고 Supabase에 적재한다."""
 
 import argparse
 import hashlib
 import os
-import re
+import json
 from functools import lru_cache
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 from langchain_postgres import PGEngine, PGVectorStore
-from langchain_upstage import UpstageDocumentParseLoader, UpstageEmbeddings
+from langchain_upstage import UpstageEmbeddings
 from pypdf import PdfReader
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
@@ -21,45 +21,38 @@ from sqlalchemy.pool import NullPool
 ROOT = Path(__file__).resolve().parent
 DOCS = ROOT / "data" / "docs"
 MODEL = "solar-embedding-1-large"
-BOOKS = {
-    "contract.pdf": ("근로계약과 휴게시간", 3),
-    "weekly.pdf": ("주휴수당 안내", 1),
-    "minimum_wage.pdf": ("2026년 최저임금", 2),
-    "unpaid.pdf": ("임금체불 진정 안내", 1),
-    "severance.pdf": ("퇴직금 계산 기준", 1),
-}
-PAGE_COUNT = sum(count for _, count in BOOKS.values())
+BOOKS = json.loads((DOCS / "sources.json").read_text(encoding="utf-8"))
+PAGE_COUNT = sum(len(book["sections"]) for book in BOOKS.values())
 if (ROOT / ".env").is_file():
     load_dotenv(ROOT / ".env")
 
 
-def read_pages(remote: bool = False) -> list[Document]:
-    """각 쪽의 질문과 답을 한 덩어리로 유지하고 반복되는 머리말과 꼬리말을 뺀다."""
+def read_pages() -> list[Document]:
+    """원본 파일과 인용 구간을 대조하고 검토한 쪽의 본문만 읽는다."""
     documents = []
-    for filename, (title, count) in BOOKS.items():
+    for filename, book in BOOKS.items():
         path = DOCS / filename
+        if hashlib.sha256(path.read_bytes()).hexdigest() != book["sha256"]:
+            raise ValueError(f"{filename} 원본이 바뀌었습니다. 다시 대조하세요.")
         pages = PdfReader(path).pages
-        if len(pages) != count:
+        if len(pages) != book["pages"]:
             raise ValueError(f"{filename} 쪽 수를 확인하세요.")
-        parsed = {}
-        if remote:
-            loader = UpstageDocumentParseLoader(
-                str(path), split="page", output_format="text", coordinates=False
-            )
-            parsed = {int(d.metadata["page"]): d.page_content for d in loader.load()}
-        for number, page in enumerate(pages, 1):
-            text = " ".join(page.extract_text().split())
-            body, footer, _ = text.partition(title)[2].partition("고용노동부 고객상담센터")
-            body = body.strip()
-            if not footer or not body.partition("?")[2].strip():
-                raise ValueError(f"{filename} {number}쪽의 본문을 확인하세요.")
-            if remote:
-                # 숫자나 단서가 누락되면 해당 자료를 그대로 적재하지 않는다.
-                raw = re.sub(r"\s+", "", parsed.get(number, ""))
-                if re.sub(r"\s+", "", body) not in raw:
-                    raise ValueError(f"{filename} {number}쪽의 파싱 결과가 원문과 다릅니다.")
+        for section in book["sections"]:
+            number = section["page"]
+            if type(number) is not int or not 1 <= number <= len(pages):
+                raise ValueError(f"{filename} 인용 쪽 번호를 확인하세요.")
+            lines = pages[number - 1].extract_text().splitlines()
+            # 파일과 pypdf 버전을 고정하고 표지부터 1로 센다. 예외 조항도 같은 쪽에 묶는다.
+            blocks = []
+            for start, end in section["lines"]:
+                if not 1 <= start <= end <= len(lines):
+                    raise ValueError(f"{filename} {number}쪽 범위가 잘못되었습니다.")
+                blocks.append(" ".join(" ".join(lines[start - 1:end]).split()))
+            body = "\n\n".join(blocks)
+            if not body or hashlib.sha256(body.encode()).hexdigest() != section["text_sha256"]:
+                raise ValueError(f"{filename} {number}쪽 인용문이 검토한 원문과 다릅니다.")
             documents.append(Document(page_content=body, metadata={
-                "doc": title, "page": number, "file": filename,
+                "doc": book["title"], "page": number, "file": filename,
             }))
     return documents
 
@@ -68,8 +61,7 @@ def read_pages(remote: bool = False) -> list[Document]:
 def table_name() -> str:
     """자료나 모델이 바뀌면 이전 자료가 함께 검색되지 않도록 표를 분리한다."""
     digest = hashlib.sha256(MODEL.encode())
-    for name in BOOKS:
-        digest.update((DOCS / name).read_bytes())
+    digest.update(json.dumps(BOOKS, sort_keys=True).encode())
     return "team3_labor_" + digest.hexdigest()[:16]
 
 
@@ -102,18 +94,19 @@ def upload(documents: list[Document], embedding: Embeddings) -> None:
     store = open_store(embedding, initialize=True)
     store.add_documents(documents, ids=ids)
     saved = store.get_by_ids(ids)
-    if {d.id: d.page_content for d in saved} != dict(zip(ids, (d.page_content for d in documents))):
+    expected = {key: (d.page_content, d.metadata) for key, d in zip(ids, documents)}
+    if {d.id: (d.page_content, d.metadata) for d in saved} != expected:
         raise RuntimeError("저장된 자료가 입력과 일치하지 않습니다.")
 
 
 def main() -> None:
     """기본 실행은 로컬 점검만 하고 명시적으로 요청할 때 외부 서비스를 사용한다."""
     parser = argparse.ArgumentParser()
-    parser.add_argument("--upload", action="store_true", help="문서 분석과 임베딩 후 DB 적재")
+    parser.add_argument("--upload", action="store_true", help="검증한 인용문 임베딩 후 DB 적재")
     args = parser.parse_args()
     if args.upload and not all(os.getenv(k) for k in ("UPSTAGE_API_KEY", "SUPABASE_DB_URL")):
         raise SystemExit("Upstage와 Supabase 연결 설정이 필요합니다.")
-    pages = read_pages(remote=args.upload)
+    pages = read_pages()
     for doc in pages:
         print(doc.metadata["doc"], doc.metadata["page"], "쪽", len(doc.page_content), "자")
     if args.upload:
