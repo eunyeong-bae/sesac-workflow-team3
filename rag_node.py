@@ -12,13 +12,13 @@ from langchain_core.messages import AIMessage
 from langchain_postgres import PGVectorStore
 from langchain_upstage import ChatUpstage, UpstageEmbeddings
 
-from ingest import BOOKS, MODEL, PAGE_COUNT, ROOT, open_store
+from ingest import BOOKS, MODEL, CHUNK_COUNT, ROOT, open_store
 from state import State
 
 SECTIONS = {
-    (filename, part["page"]): part
+    (filename, index): part
     for filename, book in BOOKS.items()
-    for part in book["sections"]
+    for index, part in enumerate(book["sections"], 1)
 }
 PROMPT = ROOT / "prompts" / "rag.md"
 NOTICE = "법률 자문이 아닌 일반 안내입니다. 정확한 판단은 고용노동부 고객상담센터에 문의하세요."
@@ -39,17 +39,20 @@ def grams(text: str) -> set[str]:
     return {text[i:i+2] for i in range(len(text)-1)}
 
 
-def page_key(doc: Document) -> tuple[str, int]:
-    """적재 목록의 문서명과 PDF 파일 순서 기준 쪽 번호를 검증한다."""
-    filename = doc.metadata["file"]
-    title = BOOKS[filename]["title"]
-    page = doc.metadata["page"]
-    if doc.metadata["doc"] != title or type(page) is not int or (filename, page) not in SECTIONS:
+def section_for(doc: Document) -> dict:
+    """DB의 문서명, 첫 쪽, 구간 번호와 본문을 검토한 원본 목록에 대조한다."""
+    filename = doc.metadata.get("file")
+    page = doc.metadata.get("page")
+    index = doc.metadata.get("chunk")
+    if type(index) is not int or (filename, index) not in SECTIONS:
+        raise ValueError("알 수 없는 문서 또는 구간입니다.")
+    section = SECTIONS[filename, index]
+    if (doc.metadata.get("doc") != BOOKS[filename]["title"]
+            or type(page) is not int or page != section["lines"][0][0]):
         raise ValueError("문서 이름 또는 쪽 번호가 적재 목록과 다릅니다.")
-    section = SECTIONS[filename, page]
     if hashlib.sha256(doc.page_content.encode()).hexdigest() != section["text_sha256"]:
         raise ValueError("저장된 인용문이 원본과 다릅니다.")
-    return title, page
+    return section
 
 
 def search(query: str, store: PGVectorStore) -> list[Document]:
@@ -60,24 +63,24 @@ def search(query: str, store: PGVectorStore) -> list[Document]:
     # 구어체 질문에 문서 용어를 보태 임베딩과 키워드가 같은 주제를 찾게 한다.
     terms = [term for word, term in ALIASES.items() if word in query and term not in query]
     expanded = " ".join([query, *terms])
-    rows = store.similarity_search_with_score(expanded, k=PAGE_COUNT)
-    if len(rows) < PAGE_COUNT:
+    rows = store.similarity_search_with_score(expanded, k=CHUNK_COUNT)
+    found = {(d.metadata["file"], d.metadata["chunk"]) for d, _ in rows}
+    if len(rows) != CHUNK_COUNT or found != SECTIONS.keys():
         raise RuntimeError("일부 문서만 적재되었습니다.")
-    ranked: dict[tuple[str, int], tuple[float, Document]] = {}
+    ranked = []
     for doc, distance in rows:
-        key = page_key(doc)
+        section = section_for(doc)
         filename = doc.metadata["file"]
-        if filename == "youth.pdf" and not re.search(r"청소년|미성년|고등학생|고딩|중학생", query):
+        if filename == "youth.pdf" and not re.search(r"청소년|미성년|고등학생|고딩|중학생|19세 미만", query):
             continue
-        title = SECTIONS[filename, key[1]]["keywords"]
+        title = section["keywords"]
         overlap = keys & grams(title + doc.metadata["doc"] + doc.page_content)
         lexical = (len(overlap) + len(keys & grams(title))) / (2 * len(keys))
         similarity = 1 - distance
         if similarity >= MIN_SIMILARITY or (len(overlap) >= 2 and lexical >= MIN_KEYWORD):
             score = 0.55 * lexical + 0.45 * similarity
-            if key not in ranked or score > ranked[key][0]:
-                ranked[key] = (score, doc)
-    return [doc for _, doc in sorted(ranked.values(), key=lambda pair: pair[0], reverse=True)[:3]]
+            ranked.append((score, doc))
+    return [doc for _, doc in sorted(ranked, key=lambda pair: pair[0], reverse=True)[:3]]
 
 
 def choose(question: str, previous: str, candidates: list[Document]) -> Document | None:
@@ -127,6 +130,28 @@ def prior_context(history: list[str]) -> str:
     return " ".join(reversed(earlier))
 
 
+def quote(doc: Document) -> dict:
+    """원문 구간마다 실제 쪽을 붙이고 동일 문서의 같은 쪽은 출처에 한 번만 넣는다."""
+    section = section_for(doc)
+    filename = doc.metadata["file"]
+    title = BOOKS[filename]["title"]
+    url = BOOKS[filename]["url"]
+    blocks = doc.page_content.split("\n\n")
+    parts = []
+    pages = []
+    # 제목만 있는 첫 구간은 검색에만 쓰고 실제 인용한 쪽만 출처에 남긴다.
+    start = 1 if section.get("heading") else 0
+    for block, (page, _, _) in zip(blocks[start:], section["lines"][start:], strict=True):
+        parts.append(f"{block} [쪽 {page}]")
+        if page not in pages:
+            pages.append(page)
+    if filename == "weekly.pdf" and "유급휴일" in doc.page_content:
+        parts.append("개근 요건도 [근로기준법 시행령 제30조](https://www.law.go.kr/법령/근로기준법시행령/제30조)에서 확인하세요.")
+    links = " · ".join(f"[{title}]({url}#page={page}) [쪽 {page}]" for page in pages)
+    parts.extend(["출처 · 법제처 찾기 쉬운 생활법령 " + links, NOTICE])
+    return rag_response("\n\n".join(parts), [{"doc": title, "page": page} for page in pages])
+
+
 def rag_node(state: State) -> dict:
     """대화 기록에 답을 추가하고 근거 부재와 서비스 장애를 구분한다."""
     history = questions(state.get("messages", []))
@@ -142,14 +167,7 @@ def rag_node(state: State) -> dict:
         doc = choose(question, previous, hits) if hits else None
         if doc is None:
             return rag_response(MISSING + " " + NOTICE)
-        title, page = page_key(doc)
-        filename = doc.metadata["file"]
-        url = BOOKS[filename]["url"]
-        answer = "\n\n".join(f"{block} [쪽 {page}]" for block in doc.page_content.split("\n\n"))
-        if filename == "weekly.pdf":
-            answer += "\n\n개근 요건도 [근로기준법 시행령 제30조](https://www.law.go.kr/법령/근로기준법시행령/제30조)에서 확인하세요."
-        answer += f"\n\n출처 · 법제처 찾기 쉬운 생활법령 [{title}]({url}#page={page}) [쪽 {page}]"
-        return rag_response(answer + "\n\n" + NOTICE, [{"doc": title, "page": page}])
+        return quote(doc)
     except Exception:
         # 접속 주소나 요청 내용이 포함될 수 있는 예외를 화면에 내보내지 않는다.
         return rag_response(UNAVAILABLE + " " + NOTICE)

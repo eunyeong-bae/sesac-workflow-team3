@@ -22,15 +22,15 @@ ROOT = Path(__file__).resolve().parent
 DOCS = ROOT / "data" / "docs"
 MODEL = "solar-embedding-1-large"
 BOOKS = json.loads((DOCS / "sources.json").read_text(encoding="utf-8"))
-PAGE_COUNT = sum(len(book["sections"]) for book in BOOKS.values())
+CHUNK_COUNT = sum(len(book["sections"]) for book in BOOKS.values())
 TOTAL_PAGES = sum(book["pages"] for book in BOOKS.values())
 if (ROOT / ".env").is_file():
     load_dotenv(ROOT / ".env")
 
 
-def read_pages() -> list[Document]:
-    """원본 파일과 인용 구간을 대조하고 검토한 쪽의 본문만 읽는다."""
-    documents = []
+def read_pages() -> dict[tuple[str, int], list[str]]:
+    """파일 해시와 쪽 수를 확인한 뒤 표지를 포함한 모든 쪽을 줄 단위로 읽는다."""
+    originals = {}
     for filename, book in BOOKS.items():
         path = DOCS / filename
         if hashlib.sha256(path.read_bytes()).hexdigest() != book["sha256"]:
@@ -38,25 +38,48 @@ def read_pages() -> list[Document]:
         pages = PdfReader(path).pages
         if len(pages) != book["pages"]:
             raise ValueError(f"{filename} 쪽 수를 확인하세요.")
-        for section in book["sections"]:
-            number = section["page"]
-            if type(number) is not int or not 1 <= number <= len(pages):
-                raise ValueError(f"{filename} 인용 쪽 번호를 확인하세요.")
-            lines = pages[number - 1].extract_text().splitlines()
-            # 파일과 pypdf 버전을 고정하고 표지부터 1로 센다. 예외 조항도 같은 쪽에 묶는다.
+        for number, page in enumerate(pages, 1):
+            lines = page.extract_text().splitlines()
+            if not any(line.strip() for line in lines):
+                raise ValueError(f"{filename} {number}쪽 원문이 비었습니다.")
+            if number > 1 and lines[-2:] != ["찾기 쉬운 생활법령", f"{number} / {len(pages)}"]:
+                raise ValueError(f"{filename} {number}쪽 머리말과 쪽 번호를 확인하세요.")
+            originals[filename, number] = lines
+    return originals
+
+
+def body_lines(number: int, lines: list[str]) -> range:
+    """고정된 원본에서 표지, 2쪽 공통 이용 안내 및 반복되는 머리말과 쪽 번호를 제외한다."""
+    if number == 1:
+        return range(0)
+    return range(14 if number == 2 else 1, len(lines) - 1)
+
+
+def read_chunks(originals: dict[tuple[str, int], list[str]]) -> list[Document]:
+    """쪽 경계를 넘는 조항을 묶고 본문 줄 누락과 인용문 변경을 검사한다."""
+    documents = []
+    for filename, book in BOOKS.items():
+        expected = {(page, line) for page in range(2, book["pages"] + 1)
+                    for line in body_lines(page, originals[filename, page])}
+        covered = set()
+        for index, section in enumerate(book["sections"], 1):
             blocks = []
-            for start, end in section["lines"]:
-                if not 1 <= start <= end <= len(lines):
-                    raise ValueError(f"{filename} {number}쪽 범위가 잘못되었습니다.")
-                blocks.append(" ".join(" ".join(lines[start - 1:end]).split()))
+            for page, start, end in section["lines"]:
+                if (any(type(v) is not int for v in (page, start, end)) or start > end
+                        or (page, start) not in expected or (page, end) not in expected):
+                    raise ValueError(f"{filename} {index}번 인용 범위를 확인하세요.")
+                lines = originals[filename, page][start - 1:end]
+                blocks.append(" ".join(" ".join(lines).split()))
+                covered.update((page, n) for n in range(start, end + 1))
             body = "\n\n".join(blocks)
             if not body or hashlib.sha256(body.encode()).hexdigest() != section["text_sha256"]:
-                raise ValueError(f"{filename} {number}쪽 인용문이 검토한 원문과 다릅니다.")
+                raise ValueError(f"{filename} {index}번 인용문이 검토한 원문과 다릅니다.")
             documents.append(Document(page_content=body, metadata={
-                "doc": book["title"], "page": number, "file": filename,
+                "doc": book["title"], "page": section["lines"][0][0],
+                "file": filename, "chunk": index,
             }))
-    if len({(d.metadata["file"], d.metadata["page"]) for d in documents}) != PAGE_COUNT:
-        raise ValueError("검색 목록에 같은 문서의 같은 쪽이 중복되었습니다.")
+        if expected != covered:
+            raise ValueError(f"{filename} 본문 누락 (쪽, 줄) {sorted(expected - covered)[:3]}")
     return documents
 
 
@@ -85,24 +108,21 @@ def parse_pdf(filename: str) -> dict[int, str]:
     return parsed
 
 
-def verify_parsed_pages(references: list[Document]) -> None:
-    """같은 쪽에서 인용 구간을 순서대로 검증하고 원본의 띄어쓰기를 유지한다."""
-    for filename in BOOKS:
+def verify_parsed_pages(originals: dict[tuple[str, int], list[str]]) -> None:
+    """쪽별 추출 결과에서 공백과 반복 머리말·쪽 번호 위치만 허용하고 본문을 대조한다."""
+    for filename, book in BOOKS.items():
         pages = parse_pdf(filename)
-        for ref in references:
-            if ref.metadata["file"] != filename:
-                continue
-            number = ref.metadata["page"]
-            # 줄바꿈만 달라도 같은 문장일 수 있다. 숫자, 단위, 부호와 예외 문구는 그대로 비교한다.
-            body = "".join(pages[number].split())
-            offset = 0
-            for index, block in enumerate(ref.page_content.split("\n\n"), 1):
-                target = "".join(block.split())
-                start = body.find(target, offset)
-                if start < 0 or (start > 0 and target[0].isdigit() and body[start - 1].isdigit()):
-                    raise ValueError(f"{filename} {number}쪽 {index}번째 인용 구간을 원본과 대조하세요.")
-                offset = start + len(target)
-        print(filename, len(pages), "쪽 추출 및 지정 구간 대조 완료")
+        for number, parsed in pages.items():
+            lines = originals[filename, number]
+            actual = "".join(parsed.split())
+            if number > 1:
+                # pypdf는 시각적 머리말을 쪽 끝에 붙이고 다른 추출기는 처음에 붙이기도 한다.
+                actual = actual.removesuffix(f"{number}/{book['pages']}")
+                actual = actual.removeprefix("찾기쉬운생활법령").removesuffix("찾기쉬운생활법령")
+                lines = lines[:-2]
+            if actual != "".join("".join(lines).split()):
+                raise ValueError(f"{filename} {number}쪽 추출 결과를 원본과 대조하세요.")
+        print(filename, len(pages), "쪽 추출 및 대조 완료")
 
 
 @lru_cache(maxsize=1)
@@ -134,11 +154,13 @@ def open_store(embedding: Embeddings, initialize: bool = False) -> PGVectorStore
 
 
 def upload(documents: list[Document], embedding: Embeddings) -> None:
-    """같은 쪽을 두 번 올려도 중복되지 않게 저장하고 전체 쪽을 대조한다."""
-    ids = [str(uuid5(NAMESPACE_URL, f"{table_name()}/{d.metadata['file']}/{d.metadata['page']}"))
-           for d in documents]
-    if len(set(ids)) != PAGE_COUNT or len(ids) != PAGE_COUNT:
-        raise ValueError("쪽이 중복되거나 빠졌습니다.")
+    """같은 문서의 같은 구간은 재실행해도 한 행만 남기고 저장 결과를 대조한다."""
+    keys = [(d.metadata["file"], d.metadata["chunk"]) for d in documents]
+    required = {(name, i) for name, book in BOOKS.items()
+                for i in range(1, len(book["sections"]) + 1)}
+    if len(keys) != CHUNK_COUNT or set(keys) != required:
+        raise ValueError("인용 구간이 중복되거나 빠졌습니다.")
+    ids = [str(uuid5(NAMESPACE_URL, f"{table_name()}/{name}/{i}")) for name, i in keys]
     store = open_store(embedding, initialize=True)
     store.add_documents(documents, ids=ids)
     saved = store.get_by_ids(ids)
@@ -160,19 +182,21 @@ def main() -> None:
         raise SystemExit("SUPABASE_DB_URL 설정이 필요합니다.")
     try:
         pages = read_pages()
+        chunks = read_chunks(pages)
+        for name, book in BOOKS.items():
+            print(name, book["pages"], "쪽", len(book["sections"]), "개 구간")
+        print(f"원본 {len(BOOKS)}개 · 전체 {len(pages)}쪽 · 본문 {len(pages)-len(BOOKS)}쪽 · 검색 구간 {len(chunks)}개")
         if args.parse or args.upload:
             verify_parsed_pages(pages)
-            print(f"Document Parse 완료 · 원본 {TOTAL_PAGES}쪽 · 인용 대조 {len(pages)}쪽")
+            print(f"Document Parse 완료 · 원본 {TOTAL_PAGES}쪽 대조")
     except (ValueError, RuntimeError) as error:
         raise SystemExit(f"문서 검증 중단 · {error}") from None
-    for doc in pages:
-        print(doc.metadata["doc"], doc.metadata["page"], "쪽", len(doc.page_content), "자")
     if args.upload:
         try:
-            upload(pages, UpstageEmbeddings(model=MODEL))
+            upload(chunks, UpstageEmbeddings(model=MODEL))
         except Exception as error:
             raise SystemExit(f"적재 실패 ({type(error).__name__}). DB 설정과 권한을 확인하세요.") from None
-        print("적재 및 대조 완료", len(pages), "쪽")
+        print("적재 및 대조 완료", len(chunks), "개 구간")
 
 
 if __name__ == "__main__":
