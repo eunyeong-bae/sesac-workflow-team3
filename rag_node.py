@@ -7,6 +7,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from langchain_core.documents import Document
+from langchain_core.messages import AIMessage
 from langchain_postgres import PGVectorStore
 from langchain_upstage import ChatUpstage, UpstageEmbeddings
 
@@ -81,31 +82,35 @@ def questions(messages: list[Any]) -> list[str]:
     return items
 
 
+def rag_response(answer: str, sources: list[dict[str, str | int]] | None = None) -> dict[str, Any]:
+    """화면 답변과 동일한 새 메시지 한 건을 반환하고 이전 출처를 교체한다."""
+    return {"messages": [AIMessage(content=answer)], "answer": answer, "sources": sources or []}
+
+
 def rag_node(state: State) -> dict[str, Any]:
-    """답변과 근거만 갱신하고 근거 부재와 서비스 장애를 구분한다."""
-    missing = {"answer": MISSING + " " + NOTICE, "sources": []}
+    """대화 기록에 답을 추가하고 근거 부재와 서비스 장애를 구분한다."""
     history = questions(state.get("messages", []))
     if not history or not history[-1]:
-        return missing
+        return rag_response(MISSING + " " + NOTICE)
     question = history[-1]
     previous = ""
     if len(history) > 1 and re.match(r"^(그럼|그러면|그런데|그 경우)", question):
         previous = history[-2]
     if re.search(r"신고결과|결과예측|승소확률|처벌받을", re.sub(r"\s+", "", question)):
-        return missing
+        return rag_response(MISSING + " " + NOTICE)
     try:
         store = open_store(UpstageEmbeddings(model=MODEL))
         hits = search((previous + " " + question).strip(), store)
         doc = choose(question, previous, hits) if hits else None
         if doc is None:
-            return missing
+            return rag_response(MISSING + " " + NOTICE)
         title, page = doc.metadata["doc"], int(doc.metadata["page"])
         body = doc.page_content.partition("?")[2].strip()
         if not body or page < 1:
-            return missing
+            return rag_response(MISSING + " " + NOTICE)
         answer = " ".join(f"{sentence} [{title}] [쪽 {page}]"
                           for sentence in re.split(r"(?<=\.)\s+", body))
-        return {"answer": answer + "\n\n" + NOTICE, "sources": [{"doc": title, "page": page}]}
+        return rag_response(answer + "\n\n" + NOTICE, [{"doc": title, "page": page}])
     except Exception:
         # 접속 주소나 요청 내용이 포함될 수 있는 예외를 화면에 내보내지 않는다.
-        return {"answer": UNAVAILABLE + " " + NOTICE, "sources": []}
+        return rag_response(UNAVAILABLE + " " + NOTICE)
