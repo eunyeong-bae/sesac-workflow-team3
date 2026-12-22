@@ -4,17 +4,15 @@ from __future__ import annotations
 
 import json
 import re
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from langchain_core.documents import Document
 from langchain_core.messages import AIMessage
 from langchain_postgres import PGVectorStore
 from langchain_upstage import ChatUpstage, UpstageEmbeddings
 
-from ingest import MODEL, PAGE_COUNT, ROOT, open_store
-
-if TYPE_CHECKING:
-    from state import State
+from ingest import BOOKS, MODEL, PAGE_COUNT, ROOT, open_store
+from state import State
 
 PROMPT = ROOT / "prompts" / "rag.md"
 NOTICE = "법률 자문이 아닌 일반 안내입니다. 정확한 판단은 고용노동부 고객상담센터에 문의하세요."
@@ -35,23 +33,35 @@ def grams(text: str) -> set[str]:
     return {text[i:i+2] for i in range(len(text)-1)}
 
 
+def page_key(doc: Document) -> tuple[str, int]:
+    """적재 목록의 문서명과 PDF 파일 순서 기준 쪽 번호를 검증한다."""
+    title, count = BOOKS[doc.metadata["file"]]
+    page = doc.metadata["page"]
+    if doc.metadata["doc"] != title or type(page) is not int or not 1 <= page <= count:
+        raise ValueError("문서 이름 또는 쪽 번호가 적재 목록과 다릅니다.")
+    return title, page
+
+
 def search(query: str, store: PGVectorStore) -> list[Document]:
     """작은 자료 전체에 대해 코사인 유사도와 키워드 일치도를 합산한다."""
     keys = grams(query)
     if not keys:
         return []
     rows = store.similarity_search_with_score(query, k=PAGE_COUNT)
-    if rows and len(rows) != PAGE_COUNT:
+    if rows and len(rows) < PAGE_COUNT:
         raise RuntimeError("일부 문서만 적재되었습니다.")
-    ranked = []
+    ranked: dict[tuple[str, int], tuple[float, Document]] = {}
     for doc, distance in rows:
+        key = page_key(doc)
         title = doc.page_content.partition("?")[0]
         overlap = keys & grams(doc.metadata["doc"] + doc.page_content)
         lexical = (len(overlap) + len(keys & grams(title))) / (2 * len(keys))
         similarity = 1 - distance
         if similarity >= MIN_SIMILARITY or (len(overlap) >= 2 and lexical >= MIN_KEYWORD):
-            ranked.append((0.55 * lexical + 0.45 * similarity, doc))
-    return [doc for _, doc in sorted(ranked, key=lambda pair: pair[0], reverse=True)[:3]]
+            score = 0.55 * lexical + 0.45 * similarity
+            if key not in ranked or score > ranked[key][0]:
+                ranked[key] = (score, doc)
+    return [doc for _, doc in sorted(ranked.values(), key=lambda pair: pair[0], reverse=True)[:3]]
 
 
 def choose(question: str, previous: str, candidates: list[Document]) -> Document | None:
@@ -87,26 +97,43 @@ def rag_response(answer: str, sources: list[dict[str, str | int]] | None = None)
     return {"messages": [AIMessage(content=answer)], "answer": answer, "sources": sources or []}
 
 
-def rag_node(state: State) -> dict[str, Any]:
+def prior_context(history: list[str]) -> str:
+    """주제가 생략된 후속 질문에만 최근 두 질문에서 이어지는 맥락을 붙인다."""
+    topic = r"퇴직금|주휴|최저|수습|근로계약|계약서|휴게|체불|알바비"
+    follow = r"^(그럼|그러면|그런데|그 경우|그건|이때|만약|[0-9]+\s*(?:년|개월|시간|일))"
+    if re.search(topic, history[-1]) or not re.match(follow, history[-1]):
+        return ""
+    earlier = []
+    for text in reversed(history[:-1][-2:]):
+        earlier.append(text)
+        if re.search(topic, text) or not re.match(follow, text):
+            break
+    return " ".join(reversed(earlier))
+
+
+def rag_node(state: State) -> dict:
     """대화 기록에 답을 추가하고 근거 부재와 서비스 장애를 구분한다."""
     history = questions(state.get("messages", []))
     if not history or not history[-1]:
         return rag_response(MISSING + " " + NOTICE)
     question = history[-1]
-    previous = ""
-    if len(history) > 1 and re.match(r"^(그럼|그러면|그런데|그 경우)", question):
-        previous = history[-2]
+    previous = prior_context(history)
     if re.search(r"신고결과|결과예측|승소확률|처벌받을", re.sub(r"\s+", "", question)):
         return rag_response(MISSING + " " + NOTICE)
     try:
         store = open_store(UpstageEmbeddings(model=MODEL))
         hits = search((previous + " " + question).strip(), store)
+        # 계산식 자료만으로는 근속 기간별 퇴직금 수급 자격을 판단할 수 없다.
+        if "퇴직금" in re.sub(r"\s+", "", previous + question) and re.search(
+            r"자격|대상|받을|받나요|일하면|근무하면|(?:년|개월)이면", question
+        ):
+            return rag_response(MISSING + " " + NOTICE)
         doc = choose(question, previous, hits) if hits else None
         if doc is None:
             return rag_response(MISSING + " " + NOTICE)
-        title, page = doc.metadata["doc"], int(doc.metadata["page"])
+        title, page = page_key(doc)
         body = doc.page_content.partition("?")[2].strip()
-        if not body or page < 1:
+        if not body:
             return rag_response(MISSING + " " + NOTICE)
         answer = " ".join(f"{sentence} [{title}] [쪽 {page}]"
                           for sentence in re.split(r"(?<=\.)\s+", body))
