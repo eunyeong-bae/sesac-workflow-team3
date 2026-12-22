@@ -9,41 +9,38 @@
 - 핵심 기능 2: (무엇을 넣으면 무엇을 보여 주는가, 한 문장)
 
 ## 2. 문서
-- 수집일은 2026-12-22입니다. 아래 5개 파일은 공식 자료를 읽고 요약한 팀 편집본입니다. 총 8쪽이며 화면의 [쪽 N]은 편집본의 쪽 번호입니다. 기관 원본 PDF 확보 여부는 별도 검토가 필요합니다.
 
-| 파일과 문서 이름 | 출처 주소와 수집 방법 | 원자료 연도 |
-|---|---|---|
-| contract.pdf · 근로계약과 휴게시간 | [고용노동부 작성 안내](https://www.moel.go.kr/mainpop2.do) 웹 본문과 표준근로계약서 HWP 단시간 서식 확인 | 게시연도 미표기 |
-| weekly.pdf · 주휴수당 안내 | [고용노동부 주휴수당 안내](https://www.moel.go.kr/mainpop2.do) 웹 본문과 아래 리플렛 1쪽 대조 | 웹 게시연도 미표기 |
-| minimum_wage.pdf · 2026년 최저임금 | [최저임금위원회 안내문](https://www.minimumwage.go.kr/customer/promotion/view.do?bultnId=4650)에서 리플렛 PDF를 받아 1~2쪽 육안 확인 | 2026년 |
-| unpaid.pdf · 임금체불 진정 안내 | [노동포털 체불임금 해결 방법](https://labor.moel.go.kr/minwonSysInfo/wagesolway.do) 웹 신청 절차 확인 | 게시연도 미표기 |
-| severance.pdf · 퇴직금 계산 기준 | [고용노동부 퇴직금 계산기](https://www.moel.go.kr/retirementpayCal.do) 웹 예제 확인 | 게시연도 미표기 |
+2026-12-22에 [법제처 찾기 쉬운 생활법령](https://www.easylaw.go.kr)의 ‘현재 페이지 PDF 저장’으로 주제별 원본 8개(33쪽)를 받았습니다. 각 문서 2쪽의 정보 기준일은 2026-11-15입니다. 파일 이름만 바꿨습니다. 전체 책자와 쪽 번호가 다르며, 인용은 저장된 주제별 PDF의 표지부터 1로 셉니다.
 
-- [노동포털](https://labor.moel.go.kr/main/main.do)의 상담 안내는 편집본 하단에 표시했습니다. 퇴직금 자료는 계산 예제만 다루며 수급 자격 판정에는 쓰지 않습니다.
-- `uv run python ingest.py`로 쪽별 본문을 점검하고 팀 DB 설정 후 `uv run python ingest.py --upload`로 적재합니다. Upstage Document Parse와 PDF 본문이 공백 이외에 다르면 적재를 중단합니다. 원본 교체 시 쪽 분리와 본문 추출 규칙도 재검토합니다.
+| 저장한 원본 | 법제처 내려받기 | 전체 쪽 수 | 검색하는 쪽 |
+|---|---|---:|---|
+| [contract.pdf](data/docs/contract.pdf) | [단시간근로자 · 근로계약서의 작성](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1347&itrfldNo=3&itritmNo=1&itrrlNo=1) | 3 | 3 |
+| [rest.pdf](data/docs/rest.pdf) | [기간제근로자 · 휴게·휴가·휴직 등](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1347&itrfldNo=2&itritmNo=2&itrrlNo=1) | 4 | 2 |
+| [weekly.pdf](data/docs/weekly.pdf) | [단시간근로자 · 근로기준법 적용의 특례](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1347&itrfldNo=3&itritmNo=2&itrrlNo=1) | 3 | 2 |
+| [youth.pdf](data/docs/youth.pdf) | [근로청소년 · 임금 및 주휴수당](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1381&itrfldNo=4&itritmNo=1&itrrlNo=1) | 5 | 5 |
+| [minimum_wage.pdf](data/docs/minimum_wage.pdf) | [임금 · 최저임금](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1694&itrfldNo=1&itritmNo=2&itrrlNo=3) | 6 | 3, 4 |
+| [unpaid.pdf](data/docs/unpaid.pdf) | [임금체불 · 지방고용노동관서 진정 또는 고소](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1694&itrfldNo=3&itritmNo=4&itrrlNo=1) | 4 | 2 |
+| [severance.pdf](data/docs/severance.pdf) | [퇴직급여제도 · 계속근로기간 확인](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=999&itrfldNo=3&itritmNo=1&itrrlNo=2) | 4 | 2 |
+| [retirement_pay.pdf](data/docs/retirement_pay.pdf) | [퇴직급여제도 · 퇴직금 지급](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=999&itrfldNo=3&itritmNo=2&itrrlNo=1) | 4 | 2 |
 
-### 문서 검색 인수인계
+### 원문 대조와 범위
 
-1. Python 3.12에서 `uv sync --frozen` 후 `uv run python ingest.py`를 실행합니다. 외부 호출 없이 5개 파일의 8쪽이 표시되면 본문 확인이 끝납니다.
-2. 적재 담당은 팀 전용 Supabase의 vector 확장과 표 생성 권한을 확인합니다. 저장소 루트의 로컬 환경 또는 배포 Secrets에서 `UPSTAGE_API_KEY`, `SUPABASE_DB_URL`을 읽습니다. 실제 값은 공유 문서에 적지 않습니다.
-3. `uv run python ingest.py --upload`는 편집본을 Upstage로 전송하고 비용이 발생할 수 있습니다. 성공 시 '적재 및 대조 완료 8 쪽'이 표시됩니다. 같은 파일은 다시 실행해도 쪽별로 갱신합니다. 파일 또는 임베딩 모델이 바뀌면 새 표를 쓰므로 앱과 적재 작업의 버전을 맞춥니다. RLS가 켜져 있어 앱에는 해당 표를 조회할 수 있는 DB 계정이 필요합니다.
-4. 그래프 담당은 `from rag_node import rag_node`로 가져와 `law` 경로에 `rag` 노드로 연결합니다. 입력은 `messages`의 마지막 사용자 질문입니다. 반환 예시는 `{"messages": [AIMessage(content=answer)], "answer": answer, "sources": [{"doc": "팀 편집본 · 근로계약과 휴게시간", "page": 2}]}`입니다. `answer`에는 [팀 편집본 · 근로계약과 휴게시간] [쪽 2]처럼 출처를 붙입니다. 근거가 없거나 오류가 나면 `sources`는 빈 목록입니다. `add_messages`가 새 답 한 건을 추가하므로 화면에서 같은 답을 다시 추가하지 않습니다. `route`와 `tools`는 RAG가 변경하지 않습니다. 직전 계산의 도구 이름이 남지 않도록 새 질문 시작 시 `tools`와 `sources`를 빈 목록으로 초기화해 주세요. 주제가 생략된 후속 질문에는 같은 대화의 직전 사용자 질문을 최대 두 개까지 붙여 검색합니다. 화면에는 현재 경로의 출처만 표시합니다.
-5. 계산 담당은 2026년 시간급 10,320원(최저임금 1쪽)과 주휴수당 안내 1쪽을 참고합니다. 개인별 금액은 `calc`에서 계산합니다. 상담처는 편집본 아래에 있으며 근거 부족과 서비스 오류는 모두 빈 출처 목록을 반환하지만 안내 문구가 다릅니다.
-6. 검색은 solar-embedding-1-large와 한국어 두 글자 단위 일치도를 결합합니다. Solar가 상위 3개 중 한 쪽 또는 근거 없음을 선택하고 코드는 해당 본문만 인용합니다. 실제 앱에서 check_log.md 1번은 계약서 2쪽, 2번은 주휴수당 1쪽을 대조하고 신고 결과 예측은 출처가 비는지 확인합니다.
+- 그림으로 된 최저임금 리플렛이나 쪽을 확정하기 어려운 HWP 대신 글자 선택이 가능한 공식 PDF를 씁니다. 표는 원본에 남겨 두고, 검색에는 확인한 문장과 산식만 씁니다. 33쪽 전체가 검색되지는 않습니다.
+- [목록](data/docs/sources.json)의 `page`와 `lines`는 각각 PDF 쪽과 pypdf 추출 줄을 1부터 셉니다. 줄 범위는 양 끝을 포함합니다. `keywords`는 검색 보조용이고 답에는 인용하지 않습니다. 공백을 정리한 인용문과 파일의 SHA-256을 각각 검사합니다. 개정 시 원본, 줄 범위, 예외 조항과 숫자를 확인하고 두 해시 및 이 표를 갱신한 뒤 다시 적재합니다. 기관 링크는 이후 개정될 수 있습니다.
+- 각 PDF 2쪽에 출처 명시, 상당 부분 이용 시 법제처 통지 안내와 제3자 저작물 예외가 있습니다. [저작권 정책](https://www.easylaw.go.kr/CSP/csp0/introPolicy/getCopyright.do)을 참고하세요. 앱은 인용마다 기관과 주제별 원문을 표시합니다.
+- 계산 담당은 최저임금 3쪽(2026년 시간급 10,320원), 4쪽(주 40시간과 유급주휴 8시간인 경우 월 2,156,880원), 퇴직금 지급 2쪽(산식)을 대조할 수 있습니다. 상담처는 계속근로기간 확인 4쪽에서 확인했습니다.
 
-### 화면과 기관 원문 안내
+### 적재와 그래프 연결
 
-- `sources`는 기존 `doc`, `page` 두 키를 유지합니다. 화면에는 `doc`을 그대로 표시하고 `answer`는 Streamlit의 `st.markdown`으로 출력하면 기관 원문 링크가 열립니다. 근거가 없을 때는 특정 문서를 인용하지 않습니다.
-- PDF 원본으로 전환할 경우 원본의 페이지별 문자 인식, 숫자와 예외 조항 대조, 본문 추출 규칙 및 출처 표시 변경 후 재적재가 필요합니다. 이번 표시 변경은 저장된 파일과 표 이름에 영향을 주지 않습니다.
+1. Python 3.12에서 `uv sync --frozen` 후 `uv run --frozen python ingest.py`로 외부 모델 호출 없이 9개 쪽을 대조합니다. 일부 원본은 pypdf가 색인 위치 경고를 내고 자동 복구합니다. 원본 자체는 고치지 않습니다.
+2. 팀 전용 Supabase의 vector 확장과 표 생성 권한을 확인합니다. 로컬 환경이나 배포 Secrets에 `UPSTAGE_API_KEY`, `SUPABASE_DB_URL`이 필요합니다. 실제 값은 공유하지 않습니다.
+3. 담당자가 `uv run --frozen python ingest.py --upload`를 실행합니다. 검토한 원문을 Upstage로 임베딩하므로 비용이 발생할 수 있습니다. 성공 문구는 ‘적재 및 대조 완료 9 쪽’입니다. 재실행 시 같은 행을 갱신합니다. 목록이나 모델이 바뀌면 새 표를 사용합니다. 앱과 적재 코드를 같은 버전으로 맞추고 RLS가 적용된 표의 조회 권한을 확인합니다.
+4. `from rag_node import rag_node`로 가져와 law 경로에 연결합니다. 팀 State에서 messages를 읽고 answer, 새 AIMessage 한 건, sources만 반환합니다. 예를 들어 2026년 최저시급의 근거는 `[{"doc": "임금 · 최저임금", "page": 3}]`입니다. 이전 도구와 출처는 classify가 초기화합니다.
+5. 벡터 검색과 한국어 두 글자 일치도로 후보를 최대 3개 고릅니다. 모델이 한 쪽을 선택하면 검증한 발췌문을 그대로 표시합니다. 근거 부족과 조회 오류는 서로 다른 안내와 빈 sources를 반환합니다. check_log.md 질문 1은 계약서 3쪽, 질문 2는 단시간근로자 특례 2쪽을 확인합니다. 개근 조건은 시행령 제30조도 확인하며 청소년 자료로 성인 자격을 판단하지 않습니다.
 
-### 근거와 후속 질문 확인 기록
+### 확인한 범위
 
-- `rag_node.py`의 `def rag_node(state: State) -> dict`는 `from state import State`로 팀 공통 정의를 사용합니다. 독립적인 State를 두지 않습니다.
-- `doc`은 표의 한국어 문서 이름 앞에 ‘팀 편집본 · ’을 붙인 표시명이고 `page`는 PDF 첫 쪽부터 1로 세는 정수입니다. 같은 문서명·쪽의 후보는 가장 높은 점수만 남기고 최종 답은 한 쪽만 인용합니다. 동일한 후보 8건으로 출처 한 건을 확인했습니다.
-- “2026년 최저시급은?”의 출처는 `[{"doc": "팀 편집본 · 2026년 최저임금", "page": 1}]`입니다. [검색용 PDF](data/docs/minimum_wage.pdf) 1쪽과 [최저임금위원회 리플렛](https://www.minimumwage.go.kr/file/downloadSeq.do?bultnId=4650&fileSeq=7) 1쪽의 금액이 모두 10,320원입니다. 다른 문서의 쪽 번호는 기관 원자료와 다를 수 있습니다.
-- `feat/state`의 공통 정의(118d6da)로 로컬 LangGraph를 구성했습니다. “휴게시간은 얼마나 되나요?” 다음 “그럼 8시간이면?”은 계약서 자료 3쪽에서 1시간 이상을 찾았습니다. “퇴직금 받을 수 있나요?” 다음 “그럼 1년 일하면?”은 퇴직금 자료를 검색했지만 수급 자격 근거가 없어 출처 없이 안내했습니다. 분류 노드에서 후속 질문을 law로 보내고 같은 대화 기록을 전달하는지 통합 후 확인합니다.
-
-**검증 범위** · 로컬 PostgreSQL과 pgvector에서 시험용 임베딩과 모의 모델로 중복 적재 및 8개 질문의 쪽을 확인했습니다. 실제 Document Parse, 모델, Supabase, 팀 전체 그래프와 배포 앱은 미검증입니다. 팀의 최종 상태 정의와 5번 안내 문구가 정해지면 다시 대조합니다.
+로컬 PostgreSQL 17과 pgvector에서 두 번 적재 후 9건을 대조했습니다. 시험용 임베딩과 첫 후보를 선택하는 모의 모델로 11개 질문을 확인했습니다. 그래프 브랜치 0983f45의 사본에서 분류를 law로 고정해 퇴직급여와 휴게시간 후속 질문, 대화 기록과 도구 초기화를 확인했습니다. 실제 Upstage, Supabase, 배포 앱은 아직 확인하지 않았습니다. 실제 앱 실행 후 check_log.md에 결과를 기록합니다.
 
 ## 3. 질문 유형
 
