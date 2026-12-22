@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from typing import Any
@@ -14,18 +15,10 @@ from langchain_upstage import ChatUpstage, UpstageEmbeddings
 from ingest import BOOKS, MODEL, PAGE_COUNT, ROOT, open_store
 from state import State
 
-# 모델이나 검색된 본문이 링크를 만들어 내지 않도록 검토한 기관 주소만 사용한다.
-CONTRACT_GUIDE = ("고용노동부 근로계약 안내", "https://www.moel.go.kr/mainpop2.do")
-WAGE_GUIDE = (
-    "최저임금위원회 2026년 리플렛 PDF",
-    "https://www.minimumwage.go.kr/file/downloadSeq.do?bultnId=4650&fileSeq=7",
-)
-ORIGINALS = {
-    "contract.pdf": [CONTRACT_GUIDE],
-    "weekly.pdf": [CONTRACT_GUIDE, WAGE_GUIDE],
-    "minimum_wage.pdf": [WAGE_GUIDE],
-    "unpaid.pdf": [("노동포털 체불임금 해결 방법", "https://labor.moel.go.kr/minwonSysInfo/wagesolway.do")],
-    "severance.pdf": [("고용노동부 퇴직금 계산 예제", "https://www.moel.go.kr/retirementpayCal.do")],
+SECTIONS = {
+    (filename, part["page"]): part
+    for filename, book in BOOKS.items()
+    for part in book["sections"]
 }
 PROMPT = ROOT / "prompts" / "rag.md"
 NOTICE = "법률 자문이 아닌 일반 안내입니다. 정확한 판단은 고용노동부 고객상담센터에 문의하세요."
@@ -48,10 +41,14 @@ def grams(text: str) -> set[str]:
 
 def page_key(doc: Document) -> tuple[str, int]:
     """적재 목록의 문서명과 PDF 파일 순서 기준 쪽 번호를 검증한다."""
-    title, count = BOOKS[doc.metadata["file"]]
+    filename = doc.metadata["file"]
+    title = BOOKS[filename]["title"]
     page = doc.metadata["page"]
-    if doc.metadata["doc"] != title or type(page) is not int or not 1 <= page <= count:
+    if doc.metadata["doc"] != title or type(page) is not int or (filename, page) not in SECTIONS:
         raise ValueError("문서 이름 또는 쪽 번호가 적재 목록과 다릅니다.")
+    section = SECTIONS[filename, page]
+    if hashlib.sha256(doc.page_content.encode()).hexdigest() != section["text_sha256"]:
+        raise ValueError("저장된 인용문이 원본과 다릅니다.")
     return title, page
 
 
@@ -60,14 +57,20 @@ def search(query: str, store: PGVectorStore) -> list[Document]:
     keys = grams(query)
     if not keys:
         return []
-    rows = store.similarity_search_with_score(query, k=PAGE_COUNT)
-    if rows and len(rows) < PAGE_COUNT:
+    # 구어체 질문에 문서 용어를 보태 임베딩과 키워드가 같은 주제를 찾게 한다.
+    terms = [term for word, term in ALIASES.items() if word in query and term not in query]
+    expanded = " ".join([query, *terms])
+    rows = store.similarity_search_with_score(expanded, k=PAGE_COUNT)
+    if len(rows) < PAGE_COUNT:
         raise RuntimeError("일부 문서만 적재되었습니다.")
     ranked: dict[tuple[str, int], tuple[float, Document]] = {}
     for doc, distance in rows:
         key = page_key(doc)
-        title = doc.page_content.partition("?")[0]
-        overlap = keys & grams(doc.metadata["doc"] + doc.page_content)
+        filename = doc.metadata["file"]
+        if filename == "youth.pdf" and not re.search(r"청소년|미성년|고등학생|고딩|중학생", query):
+            continue
+        title = SECTIONS[filename, key[1]]["keywords"]
+        overlap = keys & grams(title + doc.metadata["doc"] + doc.page_content)
         lexical = (len(overlap) + len(keys & grams(title))) / (2 * len(keys))
         similarity = 1 - distance
         if similarity >= MIN_SIMILARITY or (len(overlap) >= 2 and lexical >= MIN_KEYWORD):
@@ -80,7 +83,7 @@ def search(query: str, store: PGVectorStore) -> list[Document]:
 def choose(question: str, previous: str, candidates: list[Document]) -> Document | None:
     """모델은 근거 번호만 선택하고 인용할 문장과 출처는 코드가 결정한다."""
     data = {"현재 질문": question, "이전 질문": previous,
-            "후보": {str(i): d.page_content for i, d in enumerate(candidates, 1)}}
+            "후보": {str(i): {"문서": d.metadata["doc"], "본문": d.page_content} for i, d in enumerate(candidates, 1)}}
     model = ChatUpstage(model="solar-pro3", temperature=0, max_retries=1, timeout=30)
     response = model.invoke([("system", PROMPT.read_text(encoding="utf-8")),
                              ("human", json.dumps(data, ensure_ascii=False))])
@@ -136,24 +139,17 @@ def rag_node(state: State) -> dict:
     try:
         store = open_store(UpstageEmbeddings(model=MODEL))
         hits = search((previous + " " + question).strip(), store)
-        # 계산식 자료만으로는 근속 기간별 퇴직금 수급 자격을 판단할 수 없다.
-        if "퇴직금" in re.sub(r"\s+", "", previous + question) and re.search(
-            r"자격|대상|받을|받나요|일하면|근무하면|(?:년|개월)이면", question
-        ):
-            return rag_response(MISSING + " " + NOTICE)
         doc = choose(question, previous, hits) if hits else None
         if doc is None:
             return rag_response(MISSING + " " + NOTICE)
         title, page = page_key(doc)
-        body = doc.page_content.partition("?")[2].strip()
-        if not body:
-            return rag_response(MISSING + " " + NOTICE)
-        display_title = f"팀 편집본 · {title}"
-        answer = " ".join(f"{sentence} [{display_title}] [쪽 {page}]"
-                          for sentence in re.split(r"(?<=\.)\s+", body))
-        links = " · ".join(f"[{label}]({url})" for label, url in ORIGINALS[doc.metadata["file"]])
-        answer += f"\n\n쪽 번호는 팀 편집본 기준입니다.\n\n기관 원문 보기 · {links}"
-        return rag_response(answer + "\n\n" + NOTICE, [{"doc": display_title, "page": page}])
+        filename = doc.metadata["file"]
+        url = BOOKS[filename]["url"]
+        answer = "\n\n".join(f"{block} [쪽 {page}]" for block in doc.page_content.split("\n\n"))
+        if filename == "weekly.pdf":
+            answer += "\n\n개근 요건도 [근로기준법 시행령 제30조](https://www.law.go.kr/법령/근로기준법시행령/제30조)에서 확인하세요."
+        answer += f"\n\n출처 · 법제처 찾기 쉬운 생활법령 [{title}]({url}#page={page}) [쪽 {page}]"
+        return rag_response(answer + "\n\n" + NOTICE, [{"doc": title, "page": page}])
     except Exception:
         # 접속 주소나 요청 내용이 포함될 수 있는 예외를 화면에 내보내지 않는다.
         return rag_response(UNAVAILABLE + " " + NOTICE)
