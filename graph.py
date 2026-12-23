@@ -70,9 +70,11 @@ def route_by_type(state: State) -> Route:
 
 
 def search_node(state: State) -> dict:
-    """앞 대화 대신 다시 쓴 질문 하나만 문서 검색 노드에 넘깁니다."""
+    """다시 쓴 질문 하나로 먼저 찾고, 근거가 없으면 원래 대화로 한 번 더 찾습니다."""
     # "수습이면 깎아도 돼?"처럼 짧은 질문은 그대로 검색하면 주제가 빠져 근거를 찾지 못합니다
-    return rag_node({**state, "messages": [HumanMessage(state["question"])]})
+    result = rag_node({**state, "messages": [HumanMessage(state["question"])]})
+    # 다시 쓰면서 "최저임금" 같은 주제가 빠질 때가 있어, 그때는 사용자가 쓴 질문이 더 잘 찾습니다
+    return result if result["sources"] else rag_node(state)
 
 
 def build_graph() -> CompiledStateGraph:
