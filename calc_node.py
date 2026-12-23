@@ -19,6 +19,7 @@ if ENV_PATH.exists():
     load_dotenv(ENV_PATH)
 
 CALC_PROMPT = (BASE_DIR / "prompts" / "calc.md").read_text(encoding="utf-8")
+DONE_MESSAGE = (BASE_DIR / "prompts" / "calc_done.md").read_text(encoding="utf-8").strip()  # 앞 계산 답 대신 모델에 보여 주는 글
 CALC_MODEL = "solar-mini-4-5"  # 분류 노드(graph.py)와 같은 모델이라 비용과 속도가 가볍다. 도구 호출 품질은 실제 질문으로 확인한다. solar-pro3 는 지원이 끝났다
 UPSTAGE_BASE_URL = "https://api.upstage.ai/v1"  # graph.py 가 이 모델로 실제 분류를 확인한 주소와 같게 맞춘다
 HISTORY_COUNT = 7  # 이어 묻는 질문("그럼 시급이 ...이면?")을 읽도록 넘기는 최근 메시지 수
@@ -104,12 +105,14 @@ def required_phrases(result: str) -> list[str]:
 
 
 def history_for_agent(messages: list[AnyMessage]) -> list[AnyMessage]:
-    """앞의 계산 답(도구 결과를 옮긴 AI 글)을 빼고 모델에 보낼 대화를 만듭니다."""
-    # 앞 계산 답이 보이면 모델이 그 모양을 따라 도구를 부르지 않고 금액을 직접 쓴다. 시급 같은 값은 사용자 글에 남아 있다
+    """앞의 계산 답(도구 결과를 옮긴 AI 글)을 '이미 답했다'는 글로 바꿔 모델에 보낼 대화를 만듭니다."""
+    # 앞 계산 답이 그대로 보이면 모델이 그 모양을 따라 도구를 부르지 않고 금액을 직접 쓴다. 시급 같은 값은 사용자 글에 남아 있다
+    # 답을 통째로 빼면 사용자 질문만 남아 모델이 앞 질문까지 다시 계산하므로, 답한 자리는 남기고 내용만 바꾼다
     return [
-        m
+        AIMessage(DONE_MESSAGE)
+        if isinstance(m, AIMessage) and isinstance(m.content, str) and (CALC_PREFIX in m.content or AMOUNT_CLAIM.search(m.content))
+        else m
         for m in messages
-        if not (isinstance(m, AIMessage) and isinstance(m.content, str) and (CALC_PREFIX in m.content or AMOUNT_CLAIM.search(m.content)))
     ]
 
 
