@@ -1,5 +1,7 @@
 # 미니 프로젝트 2 팀 저장소
 
+발표 자료: https://sesac-team3-presentation-eunyeongs-projects.vercel.app/
+
 팀이 직접 모은 문서를 바탕으로 질문에 답하는 앱을 만들고 Streamlit 으로 배포하는 팀 저장소입니다. 진행 순서는 강의 사이트의 "14일차 미니 프로젝트 2 가이드"에 있습니다.
 
 ## 파일 안내
