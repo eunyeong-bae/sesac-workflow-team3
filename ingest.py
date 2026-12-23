@@ -1,4 +1,4 @@
-"""법제처 원본 PDF의 쪽별 근거를 검증하고 Supabase에 적재한다."""
+"""법제처 원본 PDF와 고용노동부 웹 문단를 검증하고 Supabase에 적재한다."""
 
 import argparse
 import hashlib
@@ -24,7 +24,16 @@ UPSTAGE_BASE_URL = "https://api.upstage.ai/v1"
 # UpstageEmbeddings가 검색에는 -query, 문서에는 -passage를 붙인다.
 MODEL = "solar-embedding-2"
 BOOKS = json.loads((DOCS / "sources.json").read_text(encoding="utf-8"))
-CHUNK_COUNT = sum(len(book["sections"]) for book in BOOKS.values())
+SECTIONS = {
+    (filename, index): part
+    for filename, book in BOOKS.items()
+    for index, part in enumerate(book["sections"], 1)
+}
+WEEKLY_KEY = ("weekly.pdf", 1)
+EXAMPLE = SECTIONS[WEEKLY_KEY]["example"]
+WEB_KEY = (EXAMPLE["file"], 1)
+REQUIRED = set(SECTIONS) | {WEB_KEY}
+CHUNK_COUNT = len(REQUIRED)
 TOTAL_PAGES = sum(book["pages"] for book in BOOKS.values())
 if (ROOT / ".env").is_file():
     load_dotenv(ROOT / ".env")
@@ -57,6 +66,20 @@ def body_lines(number: int, lines: list[str]) -> range:
     return range(14 if number == 2 else 1, len(lines) - 1)
 
 
+def weekly_example() -> Document:
+    """검토한 웹 문단과 출처를 함께 검증하고 PDF 쪽과 구분해 반환한다."""
+    # Windows 체크아웃의 줄바꿈 차이만 허용한다.
+    raw = (DOCS / EXAMPLE["file"]).read_text(encoding="utf-8")
+    if hashlib.sha256(raw.encode()).hexdigest() != EXAMPLE["sha256"]:
+        raise ValueError("고용노동부 주휴수당 예시와 출처를 다시 대조하세요.")
+    source = json.loads(raw)
+    return Document(page_content=source["text"], metadata={
+        "file": WEB_KEY[0], "chunk": WEB_KEY[1], "doc": source["title"],
+        "url": source["url"], "paragraph": source["paragraph"],
+        "heading": source["heading"], "keywords": source["keywords"],
+    })
+
+
 def read_chunks(originals: dict[tuple[str, int], list[str]]) -> list[Document]:
     """쪽 경계를 넘는 조항을 묶고 본문 줄 누락과 인용문 변경을 검사한다."""
     documents = []
@@ -82,6 +105,7 @@ def read_chunks(originals: dict[tuple[str, int], list[str]]) -> list[Document]:
             }))
         if expected != covered:
             raise ValueError(f"{filename} 본문 누락 (쪽, 줄) {sorted(expected - covered)[:3]}")
+    documents.append(weekly_example())
     return documents
 
 
@@ -158,9 +182,7 @@ def open_store(embedding: Embeddings, initialize: bool = False) -> PGVectorStore
 def upload(documents: list[Document], embedding: Embeddings) -> None:
     """같은 문서의 같은 구간은 재실행해도 한 행만 남기고 저장 결과를 대조한다."""
     keys = [(d.metadata["file"], d.metadata["chunk"]) for d in documents]
-    required = {(name, i) for name, book in BOOKS.items()
-                for i in range(1, len(book["sections"]) + 1)}
-    if len(keys) != CHUNK_COUNT or set(keys) != required:
+    if len(keys) != CHUNK_COUNT or set(keys) != REQUIRED:
         raise ValueError("인용 구간이 중복되거나 빠졌습니다.")
     ids = [str(uuid5(NAMESPACE_URL, f"{table_name()}/{name}/{i}")) for name, i in keys]
     store = open_store(embedding, initialize=True)
@@ -187,7 +209,8 @@ def main() -> None:
         chunks = read_chunks(pages)
         for name, book in BOOKS.items():
             print(name, book["pages"], "쪽", len(book["sections"]), "개 구간")
-        print(f"원본 {len(BOOKS)}개 · 전체 {len(pages)}쪽 · 본문 {len(pages)-len(BOOKS)}쪽 · 검색 구간 {len(chunks)}개")
+        print(f"PDF {len(BOOKS)}개 · 전체 {len(pages)}쪽 · 본문 {len(pages)-len(BOOKS)}쪽")
+        print(f"PDF {len(SECTIONS)}개 구간 + 고용노동부 웹 1개 구간 · 검색 구간 {len(chunks)}개")
         if args.parse or args.upload:
             verify_parsed_pages(pages)
             print(f"Document Parse 완료 · 원본 {TOTAL_PAGES}쪽 대조")
