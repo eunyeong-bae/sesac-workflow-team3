@@ -28,13 +28,15 @@ NODE_BY_ROUTE = {"law": "rag", "calc": "calc", "out_of_scope": "fallback"}
 
 
 class RouteDecision(BaseModel):
-    """질문 분류 결과입니다."""
+    """마지막 질문을 다시 쓴 글과 분류 결과입니다."""
 
+    # 뜻을 먼저 풀어 쓴 다음 유형을 고르도록 question 을 앞에 둡니다
+    question: str = Field(description="앞 대화 없이도 뜻이 통하게 다시 쓴 마지막 사용자 질문")
     route: Route = Field(description="마지막 사용자 질문의 유형")
 
 
-def pick_route(messages: list[AnyMessage]) -> Route:
-    """최근 대화를 읽고 마지막 질문의 유형을 모델로 고릅니다."""
+def read_question(messages: list[AnyMessage]) -> RouteDecision:
+    """최근 대화를 읽고 마지막 질문을 다시 쓰고 유형을 모델로 고릅니다."""
     llm = ChatUpstage(
         model="solar-mini-4-5",
         base_url="https://api.upstage.ai/v1",
@@ -45,14 +47,17 @@ def pick_route(messages: list[AnyMessage]) -> Route:
         [SystemMessage(CLASSIFY_PROMPT), *messages[-HISTORY_COUNT:]]
     )
     # 모델이 정한 꼴로 답하지 않으면 None 이 옵니다. 지어낸 답 대신 안내로 보냅니다
-    return decision.route if decision else "out_of_scope"
+    return decision or RouteDecision(question=messages[-1].content, route="out_of_scope")
 
 
 def classify_node(state: State) -> dict:
-    """질문 유형을 route 에 넣고 앞 질문의 근거, 도구, 답을 비웁니다."""
+    """질문 유형과 다시 쓴 질문을 넣고 앞 질문의 근거, 도구, 답을 비웁니다."""
+    decision = read_question(state["messages"])
     # 체크포인터가 앞 질문의 값을 남겨 두므로, 비우지 않으면 이번 답에 지난 근거와 도구가 붙습니다
     return {
-        "route": pick_route(state["messages"]),
+        "route": decision.route,
+        # 다시 쓴 질문이 비어 있으면 사용자가 쓴 질문을 그대로 씁니다
+        "question": decision.question.strip() or state["messages"][-1].content,
         "sources": [],
         "tools": [],
         "answer": "",
@@ -64,11 +69,17 @@ def route_by_type(state: State) -> Route:
     return state["route"]
 
 
+def search_node(state: State) -> dict:
+    """앞 대화 대신 다시 쓴 질문 하나만 문서 검색 노드에 넘깁니다."""
+    # "수습이면 깎아도 돼?"처럼 짧은 질문은 그대로 검색하면 주제가 빠져 근거를 찾지 못합니다
+    return rag_node({**state, "messages": [HumanMessage(state["question"])]})
+
+
 def build_graph() -> CompiledStateGraph:
     """노드와 엣지를 잇고 대화를 기억하는 그래프를 만듭니다."""
     builder = StateGraph(State)
     builder.add_node("classify", classify_node)
-    builder.add_node("rag", rag_node)
+    builder.add_node("rag", search_node)
     builder.add_node("calc", calc_node)
     builder.add_node("fallback", fallback_node)
 
