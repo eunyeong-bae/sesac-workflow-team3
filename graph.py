@@ -11,6 +11,8 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel, Field
 
+from calc_node import calc_node
+from fallback_node import fallback_node
 from state import Route, State
 
 BASE_DIR = Path(__file__).parent
@@ -61,7 +63,7 @@ def route_by_type(state: State) -> Route:
     return state["route"]
 
 
-# 아래 세 함수는 임시 노드입니다. 팀원의 노드가 main 에 합쳐지면 지우고 import 로 바꿉니다
+# 임시 노드입니다. 문서 검색 노드가 main 에 합쳐지면 지우고 import 로 바꿉니다
 def rag_node(state: State) -> dict:
     """문서 검색 답 대신 정해 둔 문장과 예시 근거를 돌려줍니다."""
     answer = "(임시 답) 문서에서 찾은 내용으로 답할 자리입니다. [예시 문서] [쪽 12]"
@@ -70,22 +72,6 @@ def rag_node(state: State) -> dict:
         "sources": [{"doc": "예시 문서", "page": 12}],
         "answer": answer,
     }
-
-
-def calc_node(state: State) -> dict:
-    """계산 결과 대신 정해 둔 문장을 돌려줍니다."""
-    answer = "(임시 답) 주휴수당이나 퇴직금을 계산해 설명할 자리입니다. [도구]"
-    return {
-        "messages": [AIMessage(answer)],
-        "tools": ["예시_계산_도구"],
-        "answer": answer,
-    }
-
-
-def fallback_node(state: State) -> dict:
-    """문서 밖 질문 안내 대신 정해 둔 문장을 돌려줍니다."""
-    answer = "(임시 답) 문서에서 찾지 못했다는 말과 상담처를 안내할 자리입니다."
-    return {"messages": [AIMessage(answer)], "answer": answer}
 
 
 def build_graph() -> CompiledStateGraph:
