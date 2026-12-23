@@ -27,6 +27,7 @@ THREE_MONTH_DAYS = range(89, 93)  # 이어진 3개월의 달력상 총 일수(89
 SEVERANCE_BASE_DAYS = 30  # 퇴직금 식의 30일분. severance.pdf 1쪽 계산 예제의 기본식
 YEAR_DAYS = 365
 MONTH_DAYS = 30  # 재직기간을 년·개월로 말했을 때 1개월을 바꾸는 일수. 문서에 없는 가정이라 답에 밝힌다
+MONTHS_PER_YEAR = 12  # 개월로만 말한 재직기간을 년으로 묶는 단위. 묶지 않으면 12개월이 360일이 되어 1년 미만으로 걸린다
 ASSUMED_PERIOD_DAYS = 90  # 월급만 말했을 때 가정하는 3개월의 일수
 CONSULT_NOTE = "정확한 판단은 고용노동부 고객상담센터에 문의하세요."
 WEEKLY_NOTE = "정한 날을 모두 출근했다고 가정한 계산이며, 금액만 구할 뿐 개인별 자격은 판단하지 않습니다. " + CONSULT_NOTE
@@ -206,12 +207,26 @@ def severance_pay(
 
     # 재직기간: 일수로 말했으면 그대로, 년·개월로 말했으면 1년 365일, 1개월 30일로 바꾼다
     has_period = service_years is not None or service_months is not None
-    days_from_period = (service_years or 0) * YEAR_DAYS + (service_months or 0) * MONTH_DAYS
+    period_years, period_months = service_years or 0, service_months or 0
+    bundled_months = 0  # 개월로만 말해 년으로 묶은 원래 개월수
+    period_overlaps = False
+    if period_months >= MONTHS_PER_YEAR:
+        if period_years:
+            # 년과 함께 말했는데 개월이 12 이상이면 "2년"을 년과 개월에 두 번 넣었을 수 있어 계산하지 않는다
+            period_overlaps = True
+            missing.append(
+                f"재직기간 {period_years}년 {period_months}개월은 년과 개월이 겹쳤을 수 있습니다. "
+                f"재직기간을 년과 개월(개월은 0~{MONTHS_PER_YEAR - 1})로 다시 알려 주세요"
+            )
+        else:
+            bundled_months = period_months
+            period_years, period_months = divmod(period_months, MONTHS_PER_YEAR)
+    days_from_period = period_years * YEAR_DAYS + period_months * MONTH_DAYS
     if service_days is None and not has_period:
         missing.append("재직일수(일) 또는 재직기간(년, 개월)")
-    elif service_days is not None and has_period and service_days != days_from_period:
+    elif service_days is not None and has_period and not period_overlaps and service_days != days_from_period:
         missing.append(
-            f"재직기간 {service_years or 0}년 {service_months or 0}개월은 {days_from_period}일인데 "
+            f"재직기간 {period_years}년 {period_months}개월은 {days_from_period}일인데 "
             f"말씀하신 재직일수 {service_days}일과 다릅니다. 어느 쪽이 맞는지 알려 주세요"
         )
     if missing:
@@ -221,8 +236,10 @@ def severance_pay(
         service_days = days_from_period
         if service_days <= 0:
             return ask_for_inputs(["재직기간은 0보다 길어야 합니다"])
+        if bundled_months:
+            assumptions.append(f"재직기간 {bundled_months}개월을 {MONTHS_PER_YEAR}개월마다 1년으로 묶어 {period_years}년 {period_months}개월로 봤습니다")
         assumptions.append(
-            f"재직기간 {service_years or 0}년 {service_months or 0}개월을 1년 {YEAR_DAYS}일, 1개월 {MONTH_DAYS}일로 "
+            f"재직기간 {period_years}년 {period_months}개월을 1년 {YEAR_DAYS}일, 1개월 {MONTH_DAYS}일로 "
             f"바꿔 {service_days}일로 가정했습니다"
         )
 
