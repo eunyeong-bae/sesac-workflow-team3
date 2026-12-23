@@ -79,7 +79,11 @@
     "sections": [
       {
         "lines": [[2, 14, 18], [2, 19, 25], [2, 34, 36]],
-        "keywords": "알바 주휴수당 주휴일 유급휴일 15시간 주휴시간 계산 방법 일급 통상임금",
+        "example": {
+          "file": "moel_weekly.json",
+          "sha256": "9205eb5db14ff49519a935d1b4bb9ad9577550cfed5233e84f3102b645564244"
+        },
+        "keywords": "알바 주휴수당 지급 조건 자격 기준 대상 주휴일 유급휴일 15시간 주휴시간 계산 방법 일급 통상임금",
         "text_sha256": "c1d8cb1e117b204ae2a6c81d3e2c5525fefab5833fbb7e11f49b1530182a1499",
         "heading": true
       },
