@@ -12,7 +12,7 @@ from langchain_core.messages import AIMessage
 from langchain_postgres import PGVectorStore
 from langchain_upstage import ChatUpstage, UpstageEmbeddings
 
-from ingest import BOOKS, MODEL, CHUNK_COUNT, ROOT, open_store
+from ingest import BOOKS, CHUNK_COUNT, MODEL, ROOT, UPSTAGE_BASE_URL, open_store
 from state import State
 
 SECTIONS = {
@@ -20,6 +20,7 @@ SECTIONS = {
     for filename, book in BOOKS.items()
     for index, part in enumerate(book["sections"], 1)
 }
+CHAT_MODEL = "solar-mini-4-5"
 PROMPT = ROOT / "prompts" / "rag.md"
 NOTICE = "법률 자문이 아닌 일반 안내입니다. 정확한 판단은 고용노동부 고객상담센터에 문의하세요."
 MISSING = "수집한 문서에서 질문에 답할 근거를 찾지 못했습니다."
@@ -87,7 +88,8 @@ def choose(question: str, previous: str, candidates: list[Document]) -> Document
     """모델은 근거 번호만 선택하고 인용할 문장과 출처는 코드가 결정한다."""
     data = {"현재 질문": question, "이전 질문": previous,
             "후보": {str(i): {"문서": d.metadata["doc"], "본문": d.page_content} for i, d in enumerate(candidates, 1)}}
-    model = ChatUpstage(model="solar-pro3", temperature=0, max_retries=1, timeout=30)
+    model = ChatUpstage(model=CHAT_MODEL, base_url=UPSTAGE_BASE_URL,
+                        temperature=0, max_retries=1, timeout=30)
     response = model.invoke([("system", PROMPT.read_text(encoding="utf-8")),
                              ("human", json.dumps(data, ensure_ascii=False))])
     value = str(response.content).strip()
@@ -162,7 +164,7 @@ def rag_node(state: State) -> dict:
     if re.search(r"신고결과|결과예측|승소확률|처벌받을", re.sub(r"\s+", "", question)):
         return rag_response(MISSING + " " + NOTICE)
     try:
-        store = open_store(UpstageEmbeddings(model=MODEL))
+        store = open_store(UpstageEmbeddings(model=MODEL, base_url=UPSTAGE_BASE_URL))
         hits = search((previous + " " + question).strip(), store)
         doc = choose(question, previous, hits) if hits else None
         if doc is None:

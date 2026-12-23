@@ -20,7 +20,9 @@ from sqlalchemy.pool import NullPool
 
 ROOT = Path(__file__).resolve().parent
 DOCS = ROOT / "data" / "docs"
-MODEL = "solar-embedding-1-large"
+UPSTAGE_BASE_URL = "https://api.upstage.ai/v1"
+# UpstageEmbeddings가 검색에는 -query, 문서에는 -passage를 붙인다.
+MODEL = "solar-embedding-2"
 BOOKS = json.loads((DOCS / "sources.json").read_text(encoding="utf-8"))
 CHUNK_COUNT = sum(len(book["sections"]) for book in BOOKS.values())
 TOTAL_PAGES = sum(book["pages"] for book in BOOKS.values())
@@ -193,7 +195,7 @@ def main() -> None:
         raise SystemExit(f"문서 검증 중단 · {error}") from None
     if args.upload:
         try:
-            upload(chunks, UpstageEmbeddings(model=MODEL))
+            upload(chunks, UpstageEmbeddings(model=MODEL, base_url=UPSTAGE_BASE_URL))
         except Exception as error:
             raise SystemExit(f"적재 실패 ({type(error).__name__}). DB 설정과 권한을 확인하세요.") from None
         print("적재 및 대조 완료", len(chunks), "개 구간")
