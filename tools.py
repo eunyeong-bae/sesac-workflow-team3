@@ -161,10 +161,10 @@ def severance_pay(
         int | None, Field(description="재직일수(일, 양의 정수). 사용자가 일수로 말했을 때만 넣는다")
     ] = None,
     service_years: Annotated[
-        int | None, Field(description="재직 년수. 사용자가 \"1년 6개월\"처럼 말하면 1 을 넣는다. 일수로 바꾸지 않는다")
+        int | None, Field(description="재직 년수. \"2년\", \"1년 6개월\"처럼 년으로 말한 만큼만 넣는다(각각 2, 1). 개월로만 말했으면 비워 둔다. 일수로 바꾸지 않는다")
     ] = None,
     service_months: Annotated[
-        int | None, Field(description="재직 개월수. 사용자가 \"1년 6개월\"처럼 말하면 6 을 넣는다. 일수로 바꾸지 않는다")
+        int | None, Field(description="재직 개월수. 년과 함께 말했으면 년을 뺀 나머지 개월수(\"1년 6개월\"이면 6), 개월로만 말했으면 그 개월수(\"18개월\"이면 18)를 넣는다. \"2년\"처럼 년만 말했으면 비워 둔다. 년을 개월로 바꿔 넣지 않는다")
     ] = None,
     daily_ordinary_wage: Annotated[
         int | None, Field(description="1일 통상임금(원). 사용자가 말했을 때만 넣는다")
