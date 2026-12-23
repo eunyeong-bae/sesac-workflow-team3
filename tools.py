@@ -24,7 +24,8 @@ MONTH_DAYS = 30  # 재직기간을 년·개월로 말했을 때 1개월을 바�
 ASSUMED_PERIOD_DAYS = 90  # 월급만 말했을 때 가정하는 3개월의 일수
 CONSULT_NOTE = "정확한 판단은 고용노동부 고객상담센터에 문의하세요."
 WEEKLY_NOTE = "정한 날을 모두 출근했다고 가정한 계산이며, 금액만 구할 뿐 개인별 자격은 판단하지 않습니다. " + CONSULT_NOTE
-SEVERANCE_NOTE = "이 계산은 금액만 구하며, 수급 자격(계속근로 기간 등)과 개인별 산입 항목은 판단하지 않습니다. " + CONSULT_NOTE
+SEVERANCE_NOTE = "이 계산은 금액만 구하며, 개인별 자격과 산입 항목은 판단하지 않습니다. " + CONSULT_NOTE
+MIN_SERVICE_DAYS = 365  # 퇴직금은 계속근로기간이 1년 이상일 때 대상이라는 안내 기준
 
 
 def format_won(amount: int) -> str:
@@ -217,6 +218,12 @@ def severance_pay(
         assumptions.append(
             f"재직기간 {service_years or 0}년 {service_months or 0}개월을 1년 {YEAR_DAYS}일, 1개월 {MONTH_DAYS}일로 "
             f"바꿔 {service_days}일로 가정했습니다"
+        )
+
+    if service_days < MIN_SERVICE_DAYS:
+        return (
+            f"{CALC_PREFIX} 계산하지 않았습니다. 퇴직금은 계속근로기간이 1년({MIN_SERVICE_DAYS}일) 이상일 때 대상이라 "
+            f"재직일수 {service_days}일은 안내 기준상 대상이 아닙니다. 개인별 자격은 판단하지 않는 일반 안내입니다. {CONSULT_NOTE}"
         )
 
     # 나눗셈 오차로 정확히 떨어지는 금액이 1원 모자라지 않게 분수로 끝까지 계산하고 마지막에 버린다
