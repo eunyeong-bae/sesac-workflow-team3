@@ -3,10 +3,16 @@
 from decimal import Decimal
 from fractions import Fraction
 from math import floor, isfinite
+from pathlib import Path
 from typing import Annotated
 
 from langchain_core.tools import tool
 from pydantic import Field
+
+PROMPT_DIR = Path(__file__).parent / "prompts"
+# 모델이 도구를 고를 때 읽는 설명은 프롬프트 글이라 prompts 폴더의 .md 파일에서 읽는다
+WEEKLY_TOOL_DESCRIPTION = (PROMPT_DIR / "weekly_tool.md").read_text(encoding="utf-8").strip()
+SEVERANCE_TOOL_DESCRIPTION = (PROMPT_DIR / "severance_tool.md").read_text(encoding="utf-8").strip()
 
 WEEKLY_TOOL_NAME = "weekly_holiday_pay"
 SEVERANCE_TOOL_NAME = "severance_pay"
@@ -57,7 +63,7 @@ def is_bad_number(value: float | int, low: float, high: float, low_open: bool = 
     return not (low < value if low_open else low <= value) or value > high
 
 
-@tool
+@tool(description=WEEKLY_TOOL_DESCRIPTION)
 def weekly_holiday_pay(
     hourly_wage: Annotated[
         int | None, Field(description="시급(원, 양의 정수). 사용자가 말하지 않았으면 비워 둔다")
@@ -75,7 +81,7 @@ def weekly_holiday_pay(
         Field(description="시급을 따로 말하지 않고 2026년 최저임금 기준 계산을 분명히 요청했을 때만 true"),
     ] = False,
 ) -> str:
-    """시급과 주 근무시간 또는 주휴시간으로 주휴수당 금액을 계산하며 개인별 수급 자격은 판정하지 않습니다."""
+    """시급과 주 근무시간 또는 주휴시간으로 주휴수당 금액을 계산하며 주 15시간 미만이면 계산하지 않고 안내만 합니다."""
     missing: list[str] = []
     used_min_wage = False
 
@@ -137,7 +143,7 @@ def weekly_holiday_pay(
     return "\n".join(head + lines)
 
 
-@tool
+@tool(description=SEVERANCE_TOOL_DESCRIPTION)
 def severance_pay(
     three_month_wage: Annotated[
         int | None,
@@ -155,16 +161,16 @@ def severance_pay(
         int | None, Field(description="재직일수(일, 양의 정수). 사용자가 일수로 말했을 때만 넣는다")
     ] = None,
     service_years: Annotated[
-        int | None, Field(description="재직 년수. 사용자가 \"1년 6개월\"처럼 말하면 1 을 넣는다. 일수로 바꾸지 않는다")
+        int | None, Field(description="재직 년수. \"2년\", \"1년 6개월\"처럼 년으로 말한 만큼만 넣는다(각각 2, 1). 개월로만 말했으면 비워 둔다. 일수로 바꾸지 않는다")
     ] = None,
     service_months: Annotated[
-        int | None, Field(description="재직 개월수. 사용자가 \"1년 6개월\"처럼 말하면 6 을 넣는다. 일수로 바꾸지 않는다")
+        int | None, Field(description="재직 개월수. 년과 함께 말했으면 년을 뺀 나머지 개월수(\"1년 6개월\"이면 6), 개월로만 말했으면 그 개월수(\"18개월\"이면 18)를 넣는다. \"2년\"처럼 년만 말했으면 비워 둔다. 년을 개월로 바꿔 넣지 않는다")
     ] = None,
     daily_ordinary_wage: Annotated[
         int | None, Field(description="1일 통상임금(원). 사용자가 말했을 때만 넣는다")
     ] = None,
 ) -> str:
-    """임금과 재직기간으로 퇴직금 금액을 계산하며 수급 자격은 판정하지 않습니다."""
+    """임금과 재직기간으로 퇴직금 금액을 계산하며 재직기간이 1년 미만이면 계산하지 않고 안내만 합니다."""
     missing: list[str] = []
     for name, value in (
         ("3개월 임금 총액(원)", three_month_wage),
