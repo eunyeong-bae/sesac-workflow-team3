@@ -9,10 +9,64 @@
 - 핵심 기능 2: 시급, 근무시간, 임금 총액 같은 숫자를 넣어 물으면 코드로 계산한 주휴수당이나 퇴직금과 계산 과정을 보여 줍니다.
 
 ## 2. 문서
-- 이름:
-- 출처 주소:
-- 수집 방법: (누리집에서 내려받기, 공공데이터 API, 웹 크롤링 등 팀이 정한 방법)
-- 수집일:
+
+2026-12-22에 [법제처 찾기 쉬운 생활법령](https://www.easylaw.go.kr)의 ‘현재 페이지 PDF 저장’으로 주제별 원본 8개(33쪽)를 받았습니다. 각 문서 2쪽의 정보 기준일은 2026-11-15입니다. 파일 이름만 바꿨습니다. 전체 책자와 쪽 번호가 다르며, 인용은 저장된 주제별 PDF의 표지부터 1로 셉니다.
+
+| 저장한 원본 | 법제처 내려받기 | 전체 쪽 수 | 본문 쪽 / 구간 수 |
+|---|---|---:|---|
+| [contract.pdf](data/docs/contract.pdf) | [단시간근로자 · 근로계약서의 작성](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1347&itrfldNo=3&itritmNo=1&itrrlNo=1) | 3 | 2~3쪽 / 4개 |
+| [rest.pdf](data/docs/rest.pdf) | [기간제근로자 · 휴게·휴가·휴직 등](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1347&itrfldNo=2&itritmNo=2&itrrlNo=1) | 4 | 2~4쪽 / 7개 |
+| [weekly.pdf](data/docs/weekly.pdf) | [단시간근로자 · 근로기준법 적용의 특례](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1347&itrfldNo=3&itritmNo=2&itrrlNo=1) | 3 | 2~3쪽 / 5개 |
+| [youth.pdf](data/docs/youth.pdf) | [근로청소년 · 임금 및 주휴수당](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1381&itrfldNo=4&itritmNo=1&itrrlNo=1) | 5 | 2~5쪽 / 12개 |
+| [minimum_wage.pdf](data/docs/minimum_wage.pdf) | [임금 · 최저임금](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1694&itrfldNo=1&itritmNo=2&itrrlNo=3) | 6 | 2~6쪽 / 18개 |
+| [unpaid.pdf](data/docs/unpaid.pdf) | [임금체불 · 지방고용노동관서 진정 또는 고소](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1694&itrfldNo=3&itritmNo=4&itrrlNo=1) | 4 | 2~4쪽 / 7개 |
+| [severance.pdf](data/docs/severance.pdf) | [퇴직급여제도 · 계속근로기간 확인](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=999&itrfldNo=3&itritmNo=1&itrrlNo=2) | 4 | 2~4쪽 / 10개 |
+| [retirement_pay.pdf](data/docs/retirement_pay.pdf) | [퇴직급여제도 · 퇴직금 지급](https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=999&itrfldNo=3&itritmNo=2&itrrlNo=1) | 4 | 2~4쪽 / 8개 |
+
+### 원문 대조와 범위
+
+- pypdf로 PDF 8개 33쪽을 모두 읽습니다. 표지 8쪽, 각 2쪽의 공통 이용 안내, 머리말과 쪽 번호를 제외한 본문 25쪽의 모든 텍스트 줄을 주제별 71개 구간에 배정합니다. 이미지로만 들어간 내용(예를 들어 임금체불 3쪽의 처리 절차도)은 원본에서 확인합니다. 표의 글자는 검색하지만 셀 서식이나 그림은 복원하지 않습니다.
+- [목록](data/docs/sources.json)의 각 `lines` 항목은 [PDF 쪽, pypdf 시작 줄, 끝 줄]입니다. 모두 1부터 세고 끝 줄을 포함합니다. 예외 조항은 관련 구간에 중복될 수 있습니다. `keywords`와 `heading`이 표시된 첫 제목 블록은 검색에만 씁니다. 원문 인용은 공백과 줄바꿈만 정리합니다. 원본이 개정되면 범위와 수치, 예외를 확인한 뒤 파일과 구간의 SHA-256 및 이 표를 갱신합니다.
+- 단시간근로자 특례 2쪽 ‘유급휴일’에 일급 통상임금 산식이 있습니다. 4주 동안의 소정근로시간을 그 기간 통상근로자의 총 소정근로일 수로 나눈 뒤 시간급을 곱합니다. 같은 쪽의 연차휴가 산식과 구별합니다. 주 15시간 미만 예외와 개근 요건도 확인합니다. 근로청소년의 개근 조건은 해당 문서 5쪽입니다.
+- 최저임금 3쪽에 2026년 시간급 10,320원, 4쪽에 주 40시간과 유급주휴 8시간인 경우 월 2,156,880원 예시가 있습니다. 퇴직금 지급 2쪽에 퇴직금 산식이 있습니다. 상담처는 계속근로기간 확인 4쪽을 참고합니다.
+- 출처는 법제처 찾기 쉬운 생활법령입니다. 각 PDF 2쪽의 상당 부분 이용 시 통지 안내와 제3자 저작물 예외를 공개 전 확인합니다. [저작권 정책](https://www.easylaw.go.kr/CSP/csp0/introPolicy/getCopyright.do)을 참고하세요. 기관 링크는 개정될 수 있으므로 쪽 대조에는 위의 저장된 PDF를 사용합니다.
+
+### 계산 도구와 대조할 원문
+
+| RAG에 물어볼 질문 | 인용 위치 | 대조할 내용 |
+|---|---|---|
+| 주휴수당은 어떻게 계산해? | [고용노동부 주휴수당 받고계신가요?](https://www.moel.go.kr/mainpop2.do) [문단 4] 및 [단시간근로자 특례](data/docs/weekly.pdf) [쪽 2] | “만약 1주일에 20시간 일하는 사람이 개근했다면?” → 주휴수당=(20시간/40시간) x 8시간 x 시급 |
+| 퇴직금은 어떻게 계산해? | [퇴직급여제도 · 퇴직금 지급](data/docs/retirement_pay.pdf) [쪽 2] | 퇴직금 = 1일 평균임금 × 30일 × (재직일수 ÷ 365) |
+
+- 2026-12-23에 고용노동부 안내의 ‘주휴수당 받고계신가요?’ 제목 아래에서 다음 제목 전까지 본문 `<p>`를 1부터 셌습니다. 네 번째 문단은 ‘Tip 01. 주휴수당 계산법은?’입니다. [보관한 문단](data/docs/moel_weekly.json)에 원문, 링크, 문단 번호를 저장했습니다. 페이지가 바뀌면 원문을 대조하고 `sources.json`의 해당 구간 `example.sha256`을 갱신합니다.
+- 주 20시간 개근 예시의 주휴시간은 4시간입니다. 최대 8시간 제한은 이 웹 문단에 명시되어 있지 않습니다. 퇴직금의 평균임금은 퇴직 전 3개월 임금 총액과 그 기간의 실제 총일수로 구합니다. 90일은 계산 도구에서 별도로 밝힐 가정입니다.
+- 웹은 독립적으로 임베딩하고, 주휴수당 산식을 물으면 관련 PDF와 한 후보로 묶습니다. 웹 문단과 링크는 답변 본문에서 표시합니다. 팀 화면이 `sources` 항목에 일괄적으로 쪽 번호를 붙이므로 여기에는 실제 인용한 PDF만 넣습니다. 개인별 금액 계산은 calc가 담당합니다.
+
+### 적재와 그래프 연결
+
+- Supabase의 Connect에서 Session pooler 연결 문자열을 사용합니다. 각자 저장소 최상위의 `.env`에 `SUPABASE_DB_URL`과 `UPSTAGE_API_KEY`를 설정합니다. 배포 시에는 Streamlit Secrets에서 같은 이름을 사용합니다. 접속 정보는 커밋이나 공개 대화에 포함하지 않습니다.
+- `UpstageEmbeddings`에 `solar-embedding-2`를 지정합니다. 문서와 질문에는 각각 `-passage`, `-query`가 자동으로 붙습니다. `solar-mini-4-5`는 근거 번호만 선택하며 답에는 원문을 표시합니다.
+
+1. Python 3.12에서 `uv run --frozen python ingest.py`로 원본과 구간 해시, 쪽 수, 본문 줄 누락을 검사합니다. 기본 실행은 API나 DB에 연결하지 않습니다.
+2. 분석 결과가 있는 담당자는 `uv run --frozen python ingest.py --parse --parse-dir <보관폴더>`로 8개 응답 파일을 검사합니다. 파일명은 원본 이름에 `.json`을 붙입니다. 각 파일은 `record`(file, pdf_sha256, loader, pages)와 그 JSON의 `sha256`을 담고, pages 항목은 page와 text입니다. 파일이 없거나 손상되면 재호출하지 않고 멈춥니다. 보관 폴더는 팀 저장소 밖에 둡니다.
+3. 최초 적재 담당자는 팀 DB와 권한을 확인하고 `uv run --frozen python ingest.py --upload --parse-dir <보관폴더>`로 33쪽을 다시 대조한 뒤 72개 구간을 임베딩하고 저장 결과를 비교합니다. `--parse-dir`을 빼면 `--parse`와 `--upload` 모두 실제 Upstage Document Parse를 새로 호출하므로 연달아 실행하지 않습니다. 보관본 없이 처음부터 적재하는 경우에는 `--upload`만 실행합니다. 이미 팀 DB에 적재됐다면 팀원은 검색만 합니다. 같은 목록과 모델로 직접 재적재하면 같은 행이 갱신됩니다. 목록이나 모델이 달라지면 새 테이블을 사용합니다.
+   - 최초 적재 시 테이블이 없으면 `ingest.py`가 임베딩 차원을 확인해 자동 생성합니다. Windows의 기본 Proactor 루프는 psycopg 비동기 연결을 지원하지 않아 벡터 DB에만 Selector 루프를 사용합니다. 임베딩 전에 이 연결로 먼저 조회하고 실패하면 중단합니다. 같은 연결 방법을 검색에도 씁니다.
+   - 적재 실패 시 같은 명령을 반복하기 전에 테이블 존재 여부와 저장 건수를 확인합니다. 표가 있다면 원본 구간, 저장된 내용과 출처, 벡터 상태를 확인한 뒤 재개 여부를 정합니다.
+4. law 경로에서 팀 State를 받는 `rag_node(state: State) -> dict`를 연결합니다. 벡터와 키워드로 후보를 최대 3개 찾습니다. 모델은 후보 하나 또는 근거 없음만 선택합니다. 본문과 출처는 코드가 채웁니다. 같은 답을 answer와 새 AIMessage 한 건에 넣고 sources에는 실제 인용한 문서와 쪽을 중복 없이 담습니다. 예를 들어 주휴시간 산정 방법의 근거는 `[{"doc": "단시간근로자 · 근로기준법 적용의 특례", "page": 2}]`입니다. 근거 부족과 조회 오류는 서로 다른 안내 및 빈 sources를 반환합니다.
+
+### Document Parse에서 표시가 다른 쪽
+
+- 실제로 분석한 33쪽 중 18쪽은 공백, 반복 머리말과 쪽 번호를 정리한 뒤 바로 일치했습니다. 15쪽의 차이 38곳은 모두 원문에 추가된 표시였습니다. 표지 8쪽은 이미지 표시와 로고, 근로청소년 4쪽·최저임금 4~6쪽·퇴직금 지급 4쪽은 표 구분자, 임금체불 3~4쪽은 절차도와 화면 그림을 읽은 결과입니다.
+- [검토 목록](data/docs/parse_review.json)의 sha256은 위와 같이 정리한 추출문 전체의 해시입니다. 문서, 쪽, 해시가 모두 같은 경우에만 spans의 [공백을 뺀 원문에서 0부터 센 위치, 추가된 글자 수]를 앞에서부터 적용합니다. 남은 글자는 원본과 전부 같아야 합니다. 새로운 차이는 임의로 제거하지 말고 그 쪽의 PDF와 대조합니다.
+- 저장할 인용문은 해시로 확인한 PDF 텍스트에서만 만듭니다. 예를 들어 임금체불 4쪽의 화면 그림에 있는 잘못 읽힌 글자는 인용하지 않습니다. 표의 글자와 숫자는 대조하지만 표 모양과 이미지 속 정보는 원본을 참고합니다.
+
+### 확인한 범위
+
+- 이전 버전은 실제 Upstage로 33쪽을 추출하고 9쪽의 지정 구간을 대조했습니다. PDF 71개 구간은 로컬에서 pypdf와 Poppler의 원문 순서 추출 결과를 대조했습니다. Upstage 로더의 서비스 응답을 Poppler로 대체한 시험에서 쪽 누락·중복, 금액 오류와 예외 조항 누락은 저장 전에 중단됐습니다.
+- 로컬 PostgreSQL 17과 pgvector에 두 번 적재한 뒤 72건을 확인했습니다. 시험용 임베딩과 첫 후보를 고르는 모의 모델로 질문 17개의 문서명과 쪽을 확인했습니다. PR #5가 병합된 그래프에서 임시 검색 노드를 시험 중에만 실제 노드로 교체하고 분류를 law로 고정하고 퇴직금과 휴게시간 후속 질문, 대화 기록, 이전 도구 초기화를 확인했습니다.
+- 실제 Upstage 보관본 33쪽이 원본 대조를 통과했습니다. Windows의 루프 제약을 모의한 로컬 PostgreSQL에서 이전 연결 오류를 재현하고 수정 후 72개 저장과 두 산식 검색을 확인했습니다. 연결이 실패하면 임베딩 호출 전 중단되는 것도 확인했습니다.
+- Windows에서 보관한 33쪽을 재분석 없이 대조한 뒤 팀 Supabase에 실제로 적재했습니다. DB를 다시 조회해 PDF 71개 구간과 웹 문단 1개의 식별자, 원문, 출처가 모두 일치하고 중복이 없음을 확인했습니다. 벡터는 72개 모두 1,024차원이며 행 수준 보안이 켜져 있습니다.
+- 실제 RAG 노드에서 “주휴수당은 어떻게 계산해?”와 “퇴직금은 어떻게 계산해?”의 산식, 쪽과 문단, 답변과 대화 기록의 일치를 확인했습니다. 그래프에 연결한 뒤 `check_log.md` 1번(계약서 3쪽), 2번(단시간근로자 특례 2쪽), 후속 질문과 근거 없는 질문을 앱에서 확인합니다. 노드 단독 실행과 모의 결과는 앱 실행 기록에 넣지 않습니다.
 
 ## 3. 질문 유형
 

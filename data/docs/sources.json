@@ -1,0 +1,430 @@
+{
+  "contract.pdf": {
+    "title": "단시간근로자 · 근로계약서의 작성",
+    "url": "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1347&itrfldNo=3&itritmNo=1&itrrlNo=1",
+    "pages": 3,
+    "sha256": "d6bc30eb8305a6b62bddb881702ea4d69057dfdbb4ec913b80cccfbc31012e83",
+    "sections": [
+      {
+        "lines": [[2, 14, 23]],
+        "keywords": "근로계약 개념 근로조건 결정 비율",
+        "text_sha256": "64d591334b16ec0dbd4d1e7c206f11c27f40201ae9fdbb02fb43064f94be9abe"
+      },
+      {
+        "lines": [[2, 24, 32]],
+        "keywords": "단시간근로자 서면명시 근로조건 필수 사항",
+        "text_sha256": "5aedfbc33a4f40a728bd158c44ba71ba6d7cf15fc96aa9ce95b095c5dadaf4fd"
+      },
+      {
+        "lines": [[2, 33, 34], [3, 1, 6]],
+        "keywords": "상시 4명 이하 사업장 서면명시",
+        "text_sha256": "ed23c61e90abf920efb1a533cfe319177b49903b1b3a9a53c6aa2710df0d3294"
+      },
+      {
+        "lines": [[3, 7, 10], [3, 11, 13]],
+        "keywords": "근로계약서 사본 교부 요청 작성 항목",
+        "text_sha256": "0ba30d36710e13ee5e20bdb99633b239f4f59ad843a008a49cd8d7672e4552b4"
+      }
+    ]
+  },
+  "rest.pdf": {
+    "title": "기간제근로자 · 휴게·휴가·휴직 등",
+    "url": "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1347&itrfldNo=2&itritmNo=2&itrrlNo=1",
+    "pages": 4,
+    "sha256": "af4424f7b134fb3a7981b6eb2b0d6b4f9e57d46126c8aed80a8ec5f636b2a37d",
+    "sections": [
+      {
+        "lines": [[2, 14, 18], [2, 19, 21], [2, 22, 30]],
+        "keywords": "휴게시간 쉬는 시간 4시간 8시간",
+        "text_sha256": "3f0ba846ca81b918ca6ae6084957466797ae5e84e759e475b932e1b89a44a1b7",
+        "heading": true
+      },
+      {
+        "lines": [[2, 31, 35]],
+        "keywords": "주휴일 노동절 유급휴일",
+        "text_sha256": "4b426f71839210689020ba15ec273696c6c37ceb23755d91de79c9f7d7388eb6"
+      },
+      {
+        "lines": [[3, 1, 7]],
+        "keywords": "연차유급휴가 개근 출근율",
+        "text_sha256": "a7288e102b136c463e83b1090d22437745b299f501f591969fac797d1909f8e2"
+      },
+      {
+        "lines": [[3, 8, 18]],
+        "keywords": "육아휴직 사용 기간",
+        "text_sha256": "38a78cee3a4966bea9e3a00267216b48105d87e60696c9781a42975f09c6bed1"
+      },
+      {
+        "lines": [[3, 19, 27]],
+        "keywords": "육아휴직 적용 제외 기간제 전환",
+        "text_sha256": "96a928a8e3b0a7cd83c3b369de2de33a0601d969e08bf0d2f579a0bf8d83e680"
+      },
+      {
+        "lines": [[3, 28, 33], [4, 1, 3]],
+        "keywords": "육아기 근로시간 단축 기간 시간",
+        "text_sha256": "b5389d1e0a989eebe45bfaaf684cec41b5ae17fd6f6a6a7b440578f7606cb044"
+      },
+      {
+        "lines": [[4, 4, 12]],
+        "keywords": "육아기 근로시간 단축 예외",
+        "text_sha256": "921af08fb757e74ac422d59cc0f82fc0d790c90c78c94ef848d4a641248fc148"
+      }
+    ]
+  },
+  "weekly.pdf": {
+    "title": "단시간근로자 · 근로기준법 적용의 특례",
+    "url": "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1347&itrfldNo=3&itritmNo=2&itrrlNo=1",
+    "pages": 3,
+    "sha256": "427de9d3973ce2afd80ff57b4b20ffb39dc4b79a31f1e58e11fbaf1abf24d107",
+    "sections": [
+      {
+        "lines": [[2, 14, 18], [2, 19, 25], [2, 34, 36]],
+        "example": {
+          "file": "moel_weekly.json",
+          "sha256": "9205eb5db14ff49519a935d1b4bb9ad9577550cfed5233e84f3102b645564244"
+        },
+        "keywords": "알바 주휴수당 지급 조건 자격 기준 대상 주휴일 유급휴일 15시간 주휴시간 계산 방법 일급 통상임금",
+        "text_sha256": "c1d8cb1e117b204ae2a6c81d3e2c5525fefab5833fbb7e11f49b1530182a1499",
+        "heading": true
+      },
+      {
+        "lines": [[2, 26, 33], [2, 34, 36], [3, 1, 2]],
+        "keywords": "단시간근로자 연차유급휴가 산정 예외",
+        "text_sha256": "13b6e2bd1b23550f8d5b74244358249a6ddd4ee491deb9574107d7737f5b25b2"
+      },
+      {
+        "lines": [[3, 3, 5]],
+        "keywords": "생리휴가 산전후휴가",
+        "text_sha256": "edf382be4a5c64ec2bce17e700a8de6dc4a4ff53346318dea7dca2d052f49353"
+      },
+      {
+        "lines": [[3, 6, 12]],
+        "keywords": "취업규칙 작성 변경",
+        "text_sha256": "f981d9d14e538f9fdfed767d1d9132e295664c87f638668076ea69628fc48a84"
+      },
+      {
+        "lines": [[3, 13, 17]],
+        "keywords": "취업규칙 적용",
+        "text_sha256": "4503d6889424e5296b09376c530f919f7f56b7dc28fe34a0977f1ee469cc4041"
+      }
+    ]
+  },
+  "youth.pdf": {
+    "title": "근로청소년 · 임금 및 주휴수당",
+    "url": "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1381&itrfldNo=4&itritmNo=1&itrrlNo=1",
+    "pages": 5,
+    "sha256": "405856a77e13172f1af8a4be5be42971ad24bd892fa9c94979ef4e7b2a6f73f5",
+    "sections": [
+      {
+        "lines": [[2, 14, 24]],
+        "keywords": "근로청소년 임금 개념 판례",
+        "text_sha256": "fc3d6452fb42bc9feb35b1817545f1f9774b5c3df96431b50c1ee70feddf0905"
+      },
+      {
+        "lines": [[2, 25, 28]],
+        "keywords": "미성년자 임금 단독청구",
+        "text_sha256": "b5a09b00f58533c638d00474e7c4713971ae29959401c2b0da15f2f1ad104061"
+      },
+      {
+        "lines": [[2, 29, 32]],
+        "keywords": "청소년 최저임금 뜻",
+        "text_sha256": "eb7ebded5e0c95b994f972debb70c8bf29642bdfdaa613b087a4e8f8514b97d0"
+      },
+      {
+        "lines": [[3, 1, 5]],
+        "keywords": "청소년 최저임금 결정 고시",
+        "text_sha256": "49ac47ef4f77efb96a068b6ef43e4fe29f8222e3cde5c5ca61a8ff26e8ef522c"
+      },
+      {
+        "lines": [[3, 6, 15]],
+        "keywords": "청소년 최저임금 지급 의무 위반 벌금",
+        "text_sha256": "d6290229d1b406d01dc2e9d20ad4deb06eb2780fd909bd8f49c6a4fe9f23069d"
+      },
+      {
+        "lines": [[3, 16, 24]],
+        "keywords": "청소년 최저임금 고지 위반 과태료",
+        "text_sha256": "bd7a12626dacd923b5df40db55f6ad994489886f577655779f31167246cfc806"
+      },
+      {
+        "lines": [[3, 25, 31], [4, 1, 2]],
+        "keywords": "근로청소년 퇴직 임금 지급 기한 위반",
+        "text_sha256": "bf98be311476f4b79ac00cdc89950ea4d1218d6fd27f95cd95767121eb118cd7"
+      },
+      {
+        "lines": [[4, 3, 8]],
+        "keywords": "근로청소년 임금 지연이자",
+        "text_sha256": "9464f0e3b01ba35887ad59c5da2022f78683a55c95295828c2796f4895362213"
+      },
+      {
+        "lines": [[4, 9, 13]],
+        "keywords": "청소년 임금 지급 방법 통화",
+        "text_sha256": "4e5d0014a5280e49779c4d9d2a4c94c45f5eda66fc1b0c241b41f9871fb31b50"
+      },
+      {
+        "lines": [[4, 14, 21]],
+        "keywords": "청소년 연장 야간근로 가산임금",
+        "text_sha256": "69548fbc81e3a4bd2f4f15051602e196af69fbad65272c2226d2450600605856"
+      },
+      {
+        "lines": [[4, 22, 25], [4, 26, 26], [4, 27, 27], [4, 28, 28], [4, 29, 31]],
+        "keywords": "청소년 휴일근로 가산임금 위반",
+        "text_sha256": "afab887c6251b458d2560cbe741efbeeb9905ebbe0482fecfa1fd65271c03590"
+      },
+      {
+        "lines": [[4, 32, 33], [5, 1, 3]],
+        "keywords": "청소년 주휴수당 개근 소정근로시간",
+        "text_sha256": "1d20c25e3aeadd98a21fd205b8268c76ec86019a0f6188644d6921aec64be6b5",
+        "heading": true
+      }
+    ]
+  },
+  "minimum_wage.pdf": {
+    "title": "임금 · 최저임금",
+    "url": "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1694&itrfldNo=1&itritmNo=2&itrrlNo=3",
+    "pages": 6,
+    "sha256": "882f4d72bd4528f84526068ce9e2b13092a943e69a1e184d469435a225161891",
+    "sections": [
+      {
+        "lines": [[2, 14, 20]],
+        "keywords": "최저임금 개념",
+        "text_sha256": "fdfbf900deef2e3dbfbd50cba5087c8a31967bc826aa3d284573bec755ee43f9"
+      },
+      {
+        "lines": [[2, 21, 25]],
+        "keywords": "최저임금법 적용 범위 동거 친족",
+        "text_sha256": "382591472c07a56cc7b164eb0d7e732baf62a9ca5769c70f7d804cc08009f4b0"
+      },
+      {
+        "lines": [[2, 26, 33]],
+        "keywords": "최저임금위원회 결정 구성",
+        "text_sha256": "db5518ffff18a0318b1cca42931eba6272ef00308e828c0dc390a914a3b69cc7"
+      },
+      {
+        "lines": [[2, 34, 35], [3, 1, 4]],
+        "keywords": "최저임금 결정 기준 사업 종류",
+        "text_sha256": "b57df69e3375b1911857c16505555e5e678a217aaa9b746eb2d728c157282b57"
+      },
+      {
+        "lines": [[3, 5, 8]],
+        "keywords": "최저임금 고시 효력 발생",
+        "text_sha256": "f941e304927c0bb56895586f411c5883dd916147481fecb0e201761dc87e56e9"
+      },
+      {
+        "lines": [[3, 9, 14]],
+        "keywords": "최저임금 고지 게시 과태료",
+        "text_sha256": "ff53d837e9d2a26e3827ce5200ba080f088a01c99e65fbbf86416897f390eb04"
+      },
+      {
+        "lines": [[3, 15, 16], [3, 17, 22]],
+        "keywords": "2026년 최저임금 최저시급 수습기간 감액",
+        "text_sha256": "228600c04de48acda0773fa19caf041289a7cf965f895b4b63fc4882c60608ec"
+      },
+      {
+        "lines": [[3, 23, 26]],
+        "keywords": "도급제 최저임금 생산고",
+        "text_sha256": "015a82d514ddaf817338404c71ad25233b3182465d2d0781814b8fbab091feb7"
+      },
+      {
+        "lines": [[4, 1, 9], [4, 10, 11]],
+        "keywords": "최저임금 월급 월 환산액 209시간",
+        "text_sha256": "769d0554d46a4592489a39fbf1d57b72afb0872296b744b16705d6f61f74d0f2"
+      },
+      {
+        "lines": [[4, 12, 20]],
+        "keywords": "최저임금 지급의무 처벌 미달",
+        "text_sha256": "3ea7a08e890e4bdd50439ab2696ba8150b0f91131d3bee958089048ee3c6bdcd"
+      },
+      {
+        "lines": [[4, 21, 24]],
+        "keywords": "최저임금 미달 근로계약 무효",
+        "text_sha256": "2d52c5681bebf63e78f1ab9f3f8b2ba5dd8ec82e8f03fc4a9772417de825b9bb"
+      },
+      {
+        "lines": [[4, 25, 27], [5, 1, 6]],
+        "keywords": "최저임금 산입 제외 연장 야간 휴일근로 미사용수당",
+        "text_sha256": "531a08b5e28af4cafa89d6b0e7c73c377a137cba9f1f8603b9847c4b6e352bf7"
+      },
+      {
+        "lines": [[5, 1, 1], [5, 7, 15]],
+        "keywords": "최저임금 산입 제외 상여금 식비 교통비",
+        "text_sha256": "8a43ad22edb1d72c07bd7e71ad33a21a6b3d82bb050d1ae52c0ee6e644d618e6"
+      },
+      {
+        "lines": [[5, 16, 21]],
+        "keywords": "최저임금 적용 예외 근로하지 않은 시간",
+        "text_sha256": "140bd7c6d5fd1ee770dded15ab2d84f477b6047a1ebc2013c767924b5f52de78"
+      },
+      {
+        "lines": [[5, 22, 27]],
+        "keywords": "최저임금 적용 제외 인가",
+        "text_sha256": "82b9571f8394abf2a7cd5c19c03151f987fa203cf02ba5df1b01bf6c7c9df188"
+      },
+      {
+        "lines": [[5, 28, 29], [6, 1, 1], [6, 2, 7], [6, 8, 13]],
+        "keywords": "최저임금 인가기준 대상 인가기간",
+        "text_sha256": "b09e57ba510f72d6401cbcd796bea6909fe99f920cd451a8724a510e71f525d6"
+      },
+      {
+        "lines": [[6, 14, 20]],
+        "keywords": "인가신청 제출 서류",
+        "text_sha256": "0e257aa61fc6585b3208900751e36c99a555b8baeaec0603a8a0d0ba8db81430"
+      },
+      {
+        "lines": [[6, 21, 24]],
+        "keywords": "인가서 교부 권고",
+        "text_sha256": "ae6d0437cf587d5bac4399fbd4cdff358d12703188cb3287298eae619740a00f"
+      }
+    ]
+  },
+  "unpaid.pdf": {
+    "title": "임금체불 · 지방고용노동관서 진정 또는 고소",
+    "url": "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=1694&itrfldNo=3&itritmNo=4&itrrlNo=1",
+    "pages": 4,
+    "sha256": "518dfc6874e92ff89ca38187367fa5e5b78c99ec7fc869d4f5703094c3d7890c",
+    "sections": [
+      {
+        "lines": [[2, 14, 21]],
+        "keywords": "임금체불 정의",
+        "text_sha256": "d7e45f49ca67f92f809504dd7f88f35a3cb700968b82ecb84842755c931fa763"
+      },
+      {
+        "lines": [[2, 22, 26], [2, 27, 29]],
+        "keywords": "알바비 임금체불 못 받은 임금 어디에 신고 진정 신청 방법",
+        "text_sha256": "6d9e2131d81df7b3ca287ee133b606d90c74b937e29b67b5b212163c941195b3"
+      },
+      {
+        "lines": [[2, 30, 36]],
+        "keywords": "진정사건 처리절차 처리기간 연장",
+        "text_sha256": "11c420842f8dac271c272b587b8777046ae077b3f013fa79f8af8504f16eced3"
+      },
+      {
+        "lines": [[3, 1, 7]],
+        "keywords": "고소 고발 수사 처리기간",
+        "text_sha256": "a8b3e128e0565f914a842e72146cbaafd782c951b9191a217bca688a1c316f8a"
+      },
+      {
+        "lines": [[3, 8, 16]],
+        "keywords": "체불사업주 명단 공개 기준 소명기회",
+        "text_sha256": "c4dff304d389975540af889ba0e911255d906e80347073a50a507604c2fac9c0"
+      },
+      {
+        "lines": [[3, 17, 21], [4, 1, 3]],
+        "keywords": "체불사업주 명단 공개 내용 기간",
+        "text_sha256": "859a2a8eed50c2fd3e6acaee474dcac1d1bcc936c4bd326cdba9a9d13339e938"
+      },
+      {
+        "lines": [[4, 4, 9]],
+        "keywords": "체불사업주 명단 조회 확인",
+        "text_sha256": "1c673b8e144897fe505f62378242df8271a2ad283fb176ca1627e6100c014ca1"
+      }
+    ]
+  },
+  "severance.pdf": {
+    "title": "퇴직급여제도 · 계속근로기간 확인",
+    "url": "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=999&itrfldNo=3&itritmNo=1&itrrlNo=2",
+    "pages": 4,
+    "sha256": "4baa3c4cd8d352205b9b64b893fb6725992a5f872fe8a138ae952069e475b272",
+    "sections": [
+      {
+        "lines": [[2, 14, 18], [2, 19, 21], [2, 22, 23]],
+        "keywords": "퇴직금 받을 수 있는 조건 1년 계속근로기간 15시간",
+        "text_sha256": "b0cf0f97ec6e41f64cafe9ef455b8970760d4fc5fbeaa76d94d055488481e8cc",
+        "heading": true
+      },
+      {
+        "lines": [[2, 24, 27]],
+        "keywords": "계약기간 만료 퇴직금",
+        "text_sha256": "7e6a6d40b9dcdfce803310bd94bb15de43c8adea512336dede1cd4c9ed5fb1b3"
+      },
+      {
+        "lines": [[2, 28, 32]],
+        "keywords": "휴직기간 계속근로기간 포함",
+        "text_sha256": "d1e227532182e993bd9662ce8c350433bba47b34db0685b6a42ef3e6643fc845"
+      },
+      {
+        "lines": [[2, 33, 37], [3, 1, 2]],
+        "keywords": "수습 인턴 근무기간 통산 퇴직금",
+        "text_sha256": "196ccd62601702bf527ad8a238a8ceef2baaa2b13f92342b000cbf352c5f0d3d"
+      },
+      {
+        "lines": [[3, 3, 9]],
+        "keywords": "계약 갱신 반복 공백 합산",
+        "text_sha256": "3a65dcc83d6ede52dc9cefc05e380169d4785d83528d4bdadf2a4acab37b02b4"
+      },
+      {
+        "lines": [[3, 10, 21]],
+        "keywords": "일용근로자 계속근로기간 건설",
+        "text_sha256": "79b20e8c2970808275fe70f40a28e874d954e51eb78373022fade9b2fc062cbf"
+      },
+      {
+        "lines": [[3, 22, 31]],
+        "keywords": "영업 양도 계속근로기간",
+        "text_sha256": "f7e68b6fa675417d06e3a7d16917b4b0268986f58aea252cb0c2858acb6f2ca3"
+      },
+      {
+        "lines": [[3, 32, 36], [4, 1, 4]],
+        "keywords": "외국인 근로자 재입국 계속근로기간",
+        "text_sha256": "6d0092849176e7db571191d02bb3c02190f7c73f723e78cb168fe0c5becdfc5f"
+      },
+      {
+        "lines": [[4, 5, 15]],
+        "keywords": "직종 전환 환직 근속기간",
+        "text_sha256": "6bb155b9d9756e2d38e36a562eec068e9edf0b8f6ca45a0cc9cdadd0f1169be0"
+      },
+      {
+        "lines": [[4, 16, 17]],
+        "keywords": "계속근로기간 상담 문의",
+        "text_sha256": "c6bb61b8e586e822ba49887fb48480cc6ac93e5fa991570235a624b2b025ea46"
+      }
+    ]
+  },
+  "retirement_pay.pdf": {
+    "title": "퇴직급여제도 · 퇴직금 지급",
+    "url": "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getCurrentPagePdf.do?csmfldSeq=999&itrfldNo=3&itritmNo=2&itrrlNo=1",
+    "pages": 4,
+    "sha256": "9537869a66518800a9d6fad648c4cb5183382b1c02be74b8165ed48284e1d740",
+    "sections": [
+      {
+        "lines": [[2, 14, 18], [2, 19, 23], [2, 24, 26], [2, 27, 29]],
+        "keywords": "퇴직금 계산 기준 산정 공식 지급 기한",
+        "text_sha256": "42c3cd9080748b6bcb430dfc2de8ec5c5de8d61e9f4c175ba37ea361e5ab3687",
+        "heading": true
+      },
+      {
+        "lines": [[3, 1, 5]],
+        "keywords": "퇴직금 미지급 처벌",
+        "text_sha256": "710875205125f23ab2a9a29962e5c80cce7f036c5bd975094a43409fbdc7a0e9"
+      },
+      {
+        "lines": [[3, 6, 9], [3, 10, 19]],
+        "keywords": "퇴직금 개인형퇴직연금 계정 이전 예외",
+        "text_sha256": "32afc6690bca6395eea1d54415747431a6e0c35e98c4691fd8582ef91d8dc5c5"
+      },
+      {
+        "lines": [[3, 20, 26]],
+        "keywords": "육아휴직 단축 퇴직금 계산",
+        "text_sha256": "6f31349b786a64173ecf04851b29e4ce932296aeaed5978bde27dfd7e18785d6"
+      },
+      {
+        "lines": [[3, 27, 34]],
+        "keywords": "퇴직금 분할 약정 무효",
+        "text_sha256": "c896ff02c23e033e3bd0510704e72a0c94699af0ff354afe5eff551a2097fb1c"
+      },
+      {
+        "lines": [[3, 35, 35], [4, 1, 7]],
+        "keywords": "월급 퇴직금 포함 인정 판례",
+        "text_sha256": "e1ca01880f3e77cc032ac01c8c737ffefd027473ad58bb5609b73d17d958b8dc"
+      },
+      {
+        "lines": [[4, 8, 19]],
+        "keywords": "평균임금 산정 제외 기간 휴업 휴가",
+        "text_sha256": "31384f056d3d6a96e19b8995df685847809c0c6c95f34c60c3597cd7982bf859"
+      },
+      {
+        "lines": [[4, 20, 22]],
+        "keywords": "휴직기간 3개월 평균임금",
+        "text_sha256": "40bf4552494fb89c41648019fd1bd402046b83925520913ad8a67639f6649cbb"
+      }
+    ]
+  }
+}
