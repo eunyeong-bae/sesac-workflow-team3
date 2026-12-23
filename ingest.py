@@ -1,11 +1,14 @@
 """법제처 원본 PDF와 고용노동부 웹 문단을 검증하고 Supabase에 적재한다."""
 
 import argparse
+import asyncio
 import hashlib
 import json
 import os
+import sys
 from functools import lru_cache
 from pathlib import Path
+from threading import Thread
 from uuid import NAMESPACE_URL, uuid5
 
 from dotenv import load_dotenv
@@ -15,7 +18,8 @@ from langchain_postgres import PGEngine, PGVectorStore
 from langchain_upstage import UpstageDocumentParseLoader, UpstageEmbeddings
 from pypdf import PdfReader
 from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.engine import make_url
+from sqlalchemy.engine import URL, make_url
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool
 
 ROOT = Path(__file__).resolve().parent
@@ -197,19 +201,47 @@ def table_name() -> str:
     return "team3_labor_" + digest.hexdigest()[:16]
 
 
+@lru_cache(maxsize=1)
+def windows_db_loop() -> asyncio.AbstractEventLoop:
+    """Windows에서 psycopg와 호환되는 루프를 벡터 DB 연결에만 사용한다."""
+    # 앱 전체의 이벤트 루프 정책은 바꾸지 않는다.
+    loop = asyncio.SelectorEventLoop()
+    Thread(target=loop.run_forever, name="rag-db", daemon=True).start()
+    return loop
+
+
+async def probe_connection(pool: AsyncEngine) -> None:
+    """유료 임베딩을 요청하기 전에 벡터 저장소와 같은 비동기 연결로 조회한다."""
+    async with pool.connect() as conn:
+        await conn.execute(text("SELECT 1"))
+
+
+def vector_engine(url: URL, options: dict, initialize: bool) -> PGEngine:
+    """Windows 기본 Proactor 루프를 지원하지 않는 psycopg에 전용 루프를 연결한다."""
+    if sys.platform != "win32":
+        return PGEngine.from_connection_string(url, poolclass=NullPool, connect_args=options)
+    loop = windows_db_loop()
+    pool = create_async_engine(url, poolclass=NullPool, connect_args=options)
+    if initialize:
+        asyncio.run_coroutine_threadsafe(probe_connection(pool), loop).result(timeout=20)
+        print("Windows 벡터 DB 비동기 연결 확인 완료 · 임베딩 호출 전", flush=True)
+    return PGEngine.from_engine(pool, loop=loop)
+
+
 def open_store(embedding: Embeddings, initialize: bool = False) -> PGVectorStore:
     """적재할 때만 새 벡터 표를 만들고 기존 표는 보존한다."""
     url = make_url(os.environ["SUPABASE_DB_URL"]).set(drivername="postgresql+psycopg")
     if url.host and "sslmode" not in url.query:
         url = url.update_query_dict({"sslmode": "require"})
     options = {"prepare_threshold": None, "connect_timeout": 10}
-    engine = PGEngine.from_connection_string(url, poolclass=NullPool, connect_args=options)
+    engine = vector_engine(url, options, initialize)
     table = table_name()
     if initialize:
         with create_engine(url, poolclass=NullPool, connect_args=options).connect() as conn:
             exists = inspect(conn).has_table(table, schema="public")
         if not exists:
             dimension = len(embedding.embed_query("근로계약"))
+            print("임베딩 차원 확인 완료 · 벡터 테이블 생성 시작", flush=True)
             engine.init_vectorstore_table(table_name=table, vector_size=dimension)
         # Supabase 공개 스키마에서 API 사용자가 근거를 바꾸지 못하게 제한한다.
         with create_engine(url, poolclass=NullPool, connect_args=options).begin() as conn:
@@ -224,7 +256,9 @@ def upload(documents: list[Document], embedding: Embeddings) -> None:
         raise ValueError("인용 구간이 중복되거나 빠졌습니다.")
     ids = [str(uuid5(NAMESPACE_URL, f"{table_name()}/{name}/{i}")) for name, i in keys]
     store = open_store(embedding, initialize=True)
+    print("벡터 테이블 준비 완료 · 문서 임베딩 및 저장 시작", flush=True)
     store.add_documents(documents, ids=ids)
+    print("문서 저장 완료 · 저장된 원문과 출처 대조 시작", flush=True)
     saved = store.get_by_ids(ids)
     expected = {key: (d.page_content, d.metadata) for key, d in zip(ids, documents)}
     if {d.id: (d.page_content, d.metadata) for d in saved} != expected:
@@ -263,7 +297,7 @@ def main() -> None:
         try:
             upload(chunks, UpstageEmbeddings(model=MODEL, base_url=UPSTAGE_BASE_URL))
         except Exception as error:
-            raise SystemExit(f"적재 실패 ({type(error).__name__}). DB 설정과 권한을 확인하세요.") from None
+            raise SystemExit(f"적재 실패 ({type(error).__name__}) · 재실행 전에 마지막 완료 단계와 DB 상태를 확인하세요.") from None
         print("적재 및 대조 완료", len(chunks), "개 구간")
 
 
