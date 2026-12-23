@@ -169,7 +169,8 @@ def without_reviewed_marks(filename: str, number: int, text: str) -> str:
     item = REVIEW.get(filename, {}).get(str(number))
     if not item or hashlib.sha256(text.encode()).hexdigest() != item["sha256"]:
         return text
-    # 위치는 원문 기준이다. 앞에서부터 빼야 뒤쪽 원문의 위치가 맞는다.
+    # start는 추가 표시가 없는 PDF 원문에서 공백을 빼고 센 위치다.
+    # 추출문에서 앞의 표시를 먼저 지워야 다음 표시가 기록된 위치에 온다.
     for start, length in item["spans"]:
         text = text[:start] + text[start + length:]
     return text
