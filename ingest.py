@@ -1,4 +1,4 @@
-"""법제처 원본 PDF와 고용노동부 웹 문단를 검증하고 Supabase에 적재한다."""
+"""법제처 원본 PDF와 고용노동부 웹 문단을 검증하고 Supabase에 적재한다."""
 
 import argparse
 import hashlib
@@ -24,6 +24,8 @@ UPSTAGE_BASE_URL = "https://api.upstage.ai/v1"
 # UpstageEmbeddings가 검색에는 -query, 문서에는 -passage를 붙인다.
 MODEL = "solar-embedding-2"
 BOOKS = json.loads((DOCS / "sources.json").read_text(encoding="utf-8"))
+REVIEW = json.loads((DOCS / "parse_review.json").read_text(encoding="utf-8"))
+SAVED_LOADER = "langchain-upstage 0.7.7 / document-parse / auto / page / text / coordinates=false"
 SECTIONS = {
     (filename, index): part
     for filename, book in BOOKS.items()
@@ -109,8 +111,25 @@ def read_chunks(originals: dict[tuple[str, int], list[str]]) -> list[Document]:
     return documents
 
 
+def check_pages(filename: str, rows: list[dict]) -> dict[int, str]:
+    """새 응답과 보관한 응답 모두 원본의 쪽 수, 번호, 중복과 빈 쪽을 확인한다."""
+    count = BOOKS[filename]["pages"]
+    parsed = {}
+    for row in rows:
+        number, body = row.get("page"), row.get("text")
+        if type(number) is not int or not 1 <= number <= count or number in parsed:
+            raise ValueError(f"{filename} Document Parse 쪽 번호가 잘못되었거나 중복되었습니다.")
+        if not isinstance(body, str) or not body.strip():
+            raise ValueError(f"{filename} {number}쪽 추출 결과가 비었습니다.")
+        parsed[number] = body
+    missing = sorted(set(range(1, count + 1)) - parsed.keys())
+    if missing:
+        raise ValueError(f"{filename} Document Parse 누락 쪽 {missing}")
+    return parsed
+
+
 def parse_pdf(filename: str) -> dict[int, str]:
-    """Document Parse의 쪽 번호와 본문을 확인해 표지부터 1로 센 원본 쪽에 연결한다."""
+    """원본을 Document Parse로 한 번 분석하고 쪽별로 연결한다."""
     try:
         loader = UpstageDocumentParseLoader(
             str(DOCS / filename), split="page", output_format="text", coordinates=False
@@ -119,25 +138,43 @@ def parse_pdf(filename: str) -> dict[int, str]:
     except Exception as error:
         # 서비스 예외에 요청 정보가 포함될 수 있어 종류와 파일명만 표시한다.
         raise RuntimeError(f"{filename} Document Parse 호출 실패 ({type(error).__name__})") from None
-    count = BOOKS[filename]["pages"]
-    parsed = {}
-    for doc in pages:
-        number = doc.metadata.get("page")
-        if type(number) is not int or not 1 <= number <= count or number in parsed:
-            raise ValueError(f"{filename} Document Parse 쪽 번호가 잘못되었거나 중복되었습니다.")
-        if not doc.page_content.strip():
-            raise ValueError(f"{filename} {number}쪽 추출 결과가 비었습니다.")
-        parsed[number] = doc.page_content
-    missing = sorted(set(range(1, count + 1)) - parsed.keys())
-    if missing:
-        raise ValueError(f"{filename} Document Parse 누락 쪽 {missing}")
-    return parsed
+    return check_pages(filename, [{"page": d.metadata.get("page"), "text": d.page_content} for d in pages])
 
 
-def verify_parsed_pages(originals: dict[tuple[str, int], list[str]]) -> None:
-    """쪽별 추출 결과에서 공백과 반복 머리말·쪽 번호 위치만 허용하고 본문을 대조한다."""
+def saved_pages(folder: Path, filename: str) -> dict[int, str]:
+    """기존 추출 결과의 원본과 해시를 확인하고 손상이나 누락 시 재호출 없이 멈춘다."""
+    path = folder / (filename + ".json")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        record = data["record"]
+        raw = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        if (record["file"] != filename or record["pdf_sha256"] != BOOKS[filename]["sha256"]
+                or record["loader"] != SAVED_LOADER
+                or hashlib.sha256(raw.encode()).hexdigest() != data["sha256"]):
+            raise ValueError("보관 정보 불일치")
+        rows = record["pages"]
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise ValueError("쪽별 데이터 형식 오류")
+    except (OSError, KeyError, TypeError, ValueError):
+        raise ValueError(f"{filename} 보관 결과를 확인하세요. 자동 재분석하지 않습니다.") from None
+    return check_pages(filename, rows)
+
+
+def without_reviewed_marks(filename: str, number: int, text: str) -> str:
+    """쪽 전체가 검토한 추출문과 정확히 같을 때만 그림 인식 결과와 표 구분자를 뺀다."""
+    item = REVIEW.get(filename, {}).get(str(number))
+    if not item or hashlib.sha256(text.encode()).hexdigest() != item["sha256"]:
+        return text
+    # 위치는 원문 기준이다. 앞에서부터 빼야 뒤쪽 원문의 위치가 맞는다.
+    for start, length in item["spans"]:
+        text = text[:start] + text[start + length:]
+    return text
+
+
+def verify_parsed_pages(originals: dict[tuple[str, int], list[str]], folder: Path | None = None) -> None:
+    """쪽마다 검토한 표시만 구분한 뒤 제목과 본문을 원본의 모든 글자와 대조한다."""
     for filename, book in BOOKS.items():
-        pages = parse_pdf(filename)
+        pages = parse_pdf(filename) if folder is None else saved_pages(folder, filename)
         for number, parsed in pages.items():
             lines = originals[filename, number]
             actual = "".join(parsed.split())
@@ -146,7 +183,8 @@ def verify_parsed_pages(originals: dict[tuple[str, int], list[str]]) -> None:
                 actual = actual.removesuffix(f"{number}/{book['pages']}")
                 actual = actual.removeprefix("찾기쉬운생활법령").removesuffix("찾기쉬운생활법령")
                 lines = lines[:-2]
-            if actual != "".join("".join(lines).split()):
+            expected = "".join("".join(lines).split())
+            if actual != expected and without_reviewed_marks(filename, number, actual) != expected:
                 raise ValueError(f"{filename} {number}쪽 추출 결과를 원본과 대조하세요.")
         print(filename, len(pages), "쪽 추출 및 대조 완료")
 
@@ -199,8 +237,11 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--parse", action="store_true", help="Upstage 추출과 원문 대조만 실행")
     mode.add_argument("--upload", action="store_true", help="Upstage 대조 후 임베딩 및 DB 적재")
+    parser.add_argument("--parse-dir", type=Path, help="보관한 8개 분석 결과만 사용하며 재분석하지 않음")
     args = parser.parse_args()
-    if (args.parse or args.upload) and not os.getenv("UPSTAGE_API_KEY", "").strip():
+    if args.parse_dir is not None and not (args.parse or args.upload):
+        parser.error("--parse-dir에는 --parse 또는 --upload가 필요합니다.")
+    if (args.upload or (args.parse and args.parse_dir is None)) and not os.getenv("UPSTAGE_API_KEY", "").strip():
         raise SystemExit("UPSTAGE_API_KEY 설정이 필요합니다.")
     if args.upload and not os.getenv("SUPABASE_DB_URL", "").strip():
         raise SystemExit("SUPABASE_DB_URL 설정이 필요합니다.")
@@ -212,7 +253,9 @@ def main() -> None:
         print(f"PDF {len(BOOKS)}개 · 전체 {len(pages)}쪽 · 본문 {len(pages)-len(BOOKS)}쪽")
         print(f"PDF {len(SECTIONS)}개 구간 + 고용노동부 웹 1개 구간 · 검색 구간 {len(chunks)}개")
         if args.parse or args.upload:
-            verify_parsed_pages(pages)
+            if args.parse_dir is not None:
+                print("보관한 Document Parse 응답 사용 · 문서 분석 재호출 없음")
+            verify_parsed_pages(pages, args.parse_dir)
             print(f"Document Parse 완료 · 원본 {TOTAL_PAGES}쪽 대조")
     except (ValueError, RuntimeError) as error:
         raise SystemExit(f"문서 검증 중단 · {error}") from None
