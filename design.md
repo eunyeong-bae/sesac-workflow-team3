@@ -57,31 +57,12 @@
 - 사용자에게 보여 줄 안내(찾지 못했다는 말과 확인할 곳): “수집한 문서에서 질문에 답할 근거를 찾지 못했습니다. 법률 자문이 아닌 일반 안내입니다. 정확한 판단은 고용노동부 고객상담센터에 문의하세요.”
 
 ## 6. 전체 시스템 구조도
-- 그림: 실선은 질문할 때 부르는 차례이고, 점선은 문서를 미리 적재하는 차례입니다.
+- 그림: `images/system_diagram.svg`
 
-```mermaid
-flowchart TD
-    user["사용자"] --> app["Streamlit 화면<br/>app.py"]
-    subgraph cloud["Streamlit Community Cloud"]
-        app --> graph_app["LangGraph 그래프<br/>graph.py"]
-        graph_app --> classify["classify 노드"]
-        graph_app --> rag["rag 노드"]
-        graph_app --> calc["calc 노드"]
-        graph_app --> fallback["fallback 노드"]
-        calc --> tool["계산 도구<br/>weekly_holiday_pay<br/>severance_pay"]
-        graph_app <--> memory["체크포인터<br/>대화 기록"]
-    end
-    classify --> solar["Upstage Solar"]
-    rag --> solar
-    calc --> solar
-    rag --> embedding["Upstage 임베딩"]
-    rag --> db[("Supabase<br/>벡터 DB")]
-    docs["공식 PDF<br/>data/docs"] -.-> ingest["적재 코드<br/>ingest.py"]
-    ingest -.-> parse["Upstage Document Parse"]
-    ingest -.-> embedding
-    ingest -.-> db
-```
+![전체 시스템 구조도](images/system_diagram.svg)
 
+- 문서 적재는 팀원 컴퓨터에서 미리 한 번 하고, 앱은 질문을 받을 때마다 Supabase 에서 검색합니다.
+- 초록 노드(`classify`, `calc`, `rag`)만 Solar 를 부르고, `fallback` 은 모델 없이 정해 둔 안내를 돌려줍니다.
 - 판정과 계산은 코드가 하고, 설명은 Solar 가 합니다.
 - 키와 DB 접속 주소는 내 컴퓨터에서는 `.env`, 배포한 앱에서는 Streamlit Secrets 에서 읽습니다.
 
@@ -106,18 +87,9 @@ flowchart TD
 
 - 대화 기억: 브라우저 세션마다 `thread_id` 를 하나씩 주어 "그럼 주 25시간이면?" 같은 이어지는 질문을 처리합니다. 기록은 메모리에만 두므로 앱을 다시 시작하면 사라집니다.
 - 이 구조를 고른 까닭(한 줄): 질문마다 답하는 방법(문서 검색, 계산, 안내)이 하나로 정해져, 한 번 분류해 맡은 노드로 보내는 Router 패턴이 단순하고 지난 길을 확인하기 쉽습니다.
-- 그래프 구조도 그림:
+- 그래프 구조도 그림: `images/agent_graph.svg`
 
-```mermaid
-flowchart TD
-    start_node([START]) --> classify["classify<br/>질문 분류"]
-    classify -->|law| rag["rag<br/>문서 검색과 근거 답변"]
-    classify -->|calc| calc["calc<br/>계산 도구와 설명"]
-    classify -->|out_of_scope| fallback["fallback<br/>찾지 못함 안내"]
-    rag --> end_node([END])
-    calc --> end_node
-    fallback --> end_node
-```
+![에이전트 그래프 구조도](images/agent_graph.svg)
 
 ## 8. 역할
 
