@@ -3,10 +3,16 @@
 from decimal import Decimal
 from fractions import Fraction
 from math import floor, isfinite
+from pathlib import Path
 from typing import Annotated
 
 from langchain_core.tools import tool
 from pydantic import Field
+
+PROMPT_DIR = Path(__file__).parent / "prompts"
+# 모델이 도구를 고를 때 읽는 설명은 프롬프트 글이라 prompts 폴더의 .md 파일에서 읽는다
+WEEKLY_TOOL_DESCRIPTION = (PROMPT_DIR / "weekly_tool.md").read_text(encoding="utf-8").strip()
+SEVERANCE_TOOL_DESCRIPTION = (PROMPT_DIR / "severance_tool.md").read_text(encoding="utf-8").strip()
 
 WEEKLY_TOOL_NAME = "weekly_holiday_pay"
 SEVERANCE_TOOL_NAME = "severance_pay"
@@ -57,7 +63,7 @@ def is_bad_number(value: float | int, low: float, high: float, low_open: bool = 
     return not (low < value if low_open else low <= value) or value > high
 
 
-@tool
+@tool(description=WEEKLY_TOOL_DESCRIPTION)
 def weekly_holiday_pay(
     hourly_wage: Annotated[
         int | None, Field(description="시급(원, 양의 정수). 사용자가 말하지 않았으면 비워 둔다")
@@ -137,7 +143,7 @@ def weekly_holiday_pay(
     return "\n".join(head + lines)
 
 
-@tool
+@tool(description=SEVERANCE_TOOL_DESCRIPTION)
 def severance_pay(
     three_month_wage: Annotated[
         int | None,
