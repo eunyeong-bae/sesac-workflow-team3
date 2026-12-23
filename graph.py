@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
 from langchain_upstage import ChatUpstage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from calc_node import calc_node
 from fallback_node import fallback_node
+from rag_node import rag_node
 from state import Route, State
 
 BASE_DIR = Path(__file__).parent
@@ -61,17 +62,6 @@ def classify_node(state: State) -> dict:
 def route_by_type(state: State) -> Route:
     """classify 가 정한 유형을 조건부 엣지에 알려 줍니다."""
     return state["route"]
-
-
-# 임시 노드입니다. 문서 검색 노드가 main 에 합쳐지면 지우고 import 로 바꿉니다
-def rag_node(state: State) -> dict:
-    """문서 검색 답 대신 정해 둔 문장과 예시 근거를 돌려줍니다."""
-    answer = "(임시 답) 문서에서 찾은 내용으로 답할 자리입니다. [예시 문서] [쪽 12]"
-    return {
-        "messages": [AIMessage(answer)],
-        "sources": [{"doc": "예시 문서", "page": 12}],
-        "answer": answer,
-    }
 
 
 def build_graph() -> CompiledStateGraph:
