@@ -14,7 +14,12 @@ from graph import build_graph
 
 ERROR_ANSWER = "답을 만드는 중 문제가 생겼습니다. 잠시 후 다시 질문해 주세요."
 ASSET_DIR = Path(__file__).parent / "assets"
-ASSISTANT_AVATAR = str(ASSET_DIR / "robot.svg")  # 답하는 쪽(왼쪽) 로봇 프로필
+# 근도 표정 프로필. 표정마다 쓰임이 정해져 있어(프로필 시트) 상황에 맞는 것만 연결한다
+FACE_BASIC = str(ASSET_DIR / "geundo_basic.png")  # 기본형: 상담을 시작할 때(인사말), 답을 기다릴 때
+FACE_ASK = str(ASSET_DIR / "geundo_ask.png")  # 물음표: 더 물어볼 때, 근거를 못 찾았을 때
+FACE_IDEA = str(ASSET_DIR / "geundo_idea.png")  # 전구: 근거를 찾았을 때
+FACE_TALK = str(ASSET_DIR / "geundo_talk.png")  # 말하기: 답을 설명할 때
+FACE_OOPS = str(ASSET_DIR / "geundo_oops.png")  # 당황: 오류가 생겼을 때
 USER_AVATAR = str(ASSET_DIR / "worker.svg")  # 묻는 쪽(오른쪽) 노동자 프로필
 TAB_ICON = str(ASSET_DIR / "Geundo_face.png")  # 브라우저 탭 아이콘. 작게 보여도 알아보도록 얼굴만 자른 그림
 # 시연 질문: 문서 2, 계산 2, 도구로 계산할 수 없는 금액 1, 문서에 없는 질문 1
@@ -84,7 +89,9 @@ PAGE_STYLE = """
     width: 100%; max-width: 100%; margin: 0 0 0.4rem 0; padding: 0.4rem 0; gap: 0.8rem; align-items: flex-start; background: transparent;
 }
 [data-testid="stChatMessage"] p, [data-testid="stChatMessage"] li { font-size: 0.95rem; line-height: 1.75; color: #2b3345; }
+/* 근도 표정이 작게 보이지 않도록 프로필 이미지를 키운다 */
 [data-testid="stChatMessage"] img { border-radius: 50%; }
+[data-testid="stChatMessageAvatarImage"] { width: 2.7rem; height: 2.7rem; }
 [data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) {
     width: fit-content; max-width: 85%; margin: 0.4rem 0 0 auto; padding: 0.7rem 1.2rem 0.7rem 1rem;
     flex-direction: row-reverse; background: #eef1fb; border-radius: 22px; align-items: center;
@@ -132,10 +139,10 @@ PAGE_STYLE = """
 </style>
 """
 HEADER_HTML = '<div class="app-band"><span class="brand">근도 AI</span></div>'
-# 제목 글 사이에 넣는 근도 아이콘. 글 속에는 파일 경로를 쓸 수 없어 이미지를 글자로 바꿔 직접 넣는다
-ROBOT_DATA = base64.b64encode((ASSET_DIR / "robot.svg").read_bytes()).decode()
+# 제목 옆에 넣는 근도 기본 표정. 글 속에는 파일 경로를 쓸 수 없어 이미지를 글자로 바꿔 직접 넣는다
+FACE_DATA = base64.b64encode((ASSET_DIR / "geundo_basic.png").read_bytes()).decode()
 TITLE_HTML = (
-    f'<div class="section-title"><img class="title-icon" src="data:image/svg+xml;base64,{ROBOT_DATA}" alt="">'
+    f'<div class="section-title"><img class="title-icon" src="data:image/png;base64,{FACE_DATA}" alt="">'
     '<div class="title-text"><span class="title-name">근도</span>'
     '<span class="title-sub">AI 근로 권리 도우미</span></div></div>'
 )
@@ -210,6 +217,19 @@ def date_text(moment: datetime) -> str:
     return f"{moment.year}년 {moment.month}월 {moment.day}일 {weekday}요일"
 
 
+def face_for(result: dict) -> str:
+    """답의 종류에 맞는 근도 표정 이미지 경로를 고릅니다."""
+    answer, path = result["answer"], result["path"]
+    if answer == ERROR_ANSWER or "오류가 발생" in answer:
+        return FACE_OOPS
+    if "fallback" in path:
+        return FACE_ASK
+    if "calc" in path:
+        # 금액이 나온 답은 설명하는 표정, 값을 더 물어보는 답은 물음표
+        return FACE_TALK if "[도구]" in answer else FACE_ASK
+    return FACE_IDEA if result["sources"] else FACE_TALK
+
+
 def show_result(result: dict) -> None:
     """답과 그 아래에 근거 목록, 지난 노드, 호출한 도구를 보여 줍니다."""
     # "15~20시간"처럼 물결표가 두 번 나오면 마크다운이 취소선으로 바꿉니다
@@ -233,7 +253,7 @@ def main() -> None:
         st.button(NEW_CHAT_LABEL, on_click=start_chat, key="new_chat", icon=":material/add:")
     st.markdown(f'<div class="notes"><p>{SOURCES_LINE}</p></div>', unsafe_allow_html=True)
     question = st.chat_input(INPUT_HINT)
-    with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
+    with st.chat_message("assistant", avatar=FACE_BASIC):
         st.markdown(GREETING)
     # 자리를 먼저 잡아 두면 예시를 누른 뒤 답을 기다리는 동안 버튼을 지울 수 있습니다
     example_area = st.empty()
@@ -252,15 +272,19 @@ def main() -> None:
     for turn in st.session_state.turns:
         show_question(turn["question"], turn["asked_at"], previous)
         previous = turn["asked_at"]
-        with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
+        with st.chat_message("assistant", avatar=face_for(turn["result"])):
             show_result(turn["result"])
 
     if question:
         asked_at = datetime.now(KST)
         show_question(question, asked_at, previous)
-        with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
-            with st.spinner("답을 찾는 중입니다"):
-                result = ask_graph(question)
+        waiting = st.empty()
+        with waiting.container():
+            with st.chat_message("assistant", avatar=FACE_BASIC):
+                with st.spinner("답을 찾는 중입니다"):
+                    result = ask_graph(question)
+        waiting.empty()
+        with st.chat_message("assistant", avatar=face_for(result)):
             show_result(result)
         st.session_state.turns.append({"question": question, "result": result, "asked_at": asked_at})
 
