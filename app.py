@@ -16,6 +16,7 @@ ERROR_ANSWER = "답을 만드는 중 문제가 생겼습니다. 잠시 후 다�
 ASSET_DIR = Path(__file__).parent / "assets"
 ASSISTANT_AVATAR = str(ASSET_DIR / "robot.svg")  # 답하는 쪽(왼쪽) 로봇 프로필
 USER_AVATAR = str(ASSET_DIR / "worker.svg")  # 묻는 쪽(오른쪽) 노동자 프로필
+TAB_ICON = str(ASSET_DIR / "Geundo_face.png")  # 브라우저 탭 아이콘. 작게 보여도 알아보도록 얼굴만 자른 그림
 # 시연 질문: 문서 2, 계산 2, 도구로 계산할 수 없는 금액 1, 문서에 없는 질문 1
 EXAMPLES = [
     "근로계약서 사본 받을 수 있어?",
@@ -222,7 +223,7 @@ def show_result(result: dict) -> None:
 
 def main() -> None:
     """채팅 화면을 그리고 새 질문을 처리합니다."""
-    st.set_page_config(page_title="근도 AI", page_icon="💼")
+    st.set_page_config(page_title="근도 AI", page_icon=TAB_ICON)
     if "thread_id" not in st.session_state:
         start_chat()
 
