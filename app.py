@@ -232,13 +232,16 @@ def face_for(result: dict) -> str:
 
 def show_result(result: dict) -> None:
     """답과 그 아래에 근거 목록, 지난 노드, 호출한 도구를 보여 줍니다."""
-    # "15~20시간"처럼 물결표가 두 번 나오면 마크다운이 취소선으로 바꿉니다
-    st.markdown(result["answer"].replace("~", r"\~"))
-    if result["sources"]:
-        lines = [f"- 근거: {source['doc']} [쪽 {source['page']}]" for source in result["sources"]]
-        st.markdown("\n".join(lines))
-    st.caption(f"지난 노드: {' → '.join(result['path']) or '없음'}")
-    st.caption(f"호출한 도구: {', '.join(result['tools']) or '없음'}")
+    # 한 묶음으로 그리면 다음 실행에서 이 자리가 질문 말풍선으로 바뀔 때 앞 답의 줄들이 같이 사라집니다.
+    # 묶지 않으면 답을 기다리는 동안 앞 답의 지난 노드 줄이 새 질문 말풍선 안에 흐리게 남습니다
+    with st.container():
+        # "15~20시간"처럼 물결표가 두 번 나오면 마크다운이 취소선으로 바꿉니다
+        st.markdown(result["answer"].replace("~", r"\~"))
+        if result["sources"]:
+            lines = [f"- 근거: {source['doc']} [쪽 {source['page']}]" for source in result["sources"]]
+            st.markdown("\n".join(lines))
+        st.caption(f"지난 노드: {' → '.join(result['path']) or '없음'}")
+        st.caption(f"호출한 도구: {', '.join(result['tools']) or '없음'}")
 
 
 def main() -> None:
